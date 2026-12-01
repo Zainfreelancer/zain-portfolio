@@ -5,7 +5,7 @@ import subprocess
 import sys
 import uuid
 import secrets
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
 
 import streamlit as st
 from PIL import Image
@@ -19,6 +19,13 @@ from langgraph.prebuilt import create_react_agent
 from langgraph.checkpoint.postgres import PostgresSaver
 from psycopg_pool import ConnectionPool
 from youngjin_langchain_tools import StreamlitLanggraphHandler
+
+# --- PAKISTAN STANDARD TIME (UTC+5) ---
+PKT = timezone(timedelta(hours=5))
+
+def now_pkt():
+    """Current time in Pakistan Standard Time."""
+    return datetime.now(PKT)
 
 # --- PAGE CONFIG ---
 st.set_page_config(page_title="CraftGPT Agent", page_icon="logo.svg", layout="centered")
@@ -196,6 +203,13 @@ st.markdown("""
             display: flex;
             align-items: center;
             justify-content: space-between;
+        }
+        .pkt-clock {
+            text-align: center;
+            color: #777;
+            font-size: 13px;
+            margin-top: -14px;
+            margin-bottom: 14px;
         }
     </style>
 """, unsafe_allow_html=True)
@@ -662,10 +676,14 @@ def firecrawl_search(query):
 def get_astronomy(location="Islamabad,PK"):
     if not IPGEO_KEY: return "Astronomy unavailable."
     try:
-        today = datetime.utcnow().strftime("%Y-%m-%d")
+        today = now_pkt().strftime("%Y-%m-%d")
         r = requests.get("https://api.ipgeolocation.io/v3/astronomy",
-            params={"apiKey": IPGEO_KEY, "location": location, "date": today}, timeout=15); r.raise_for_status()
-        data = r.json(); astro = data.get("astronomy", {}); sun, moon = astro.get("sun", {}), astro.get("moon", {}); out = []
+            params={"apiKey": IPGEO_KEY, "location": location, "date": today}, timeout=15)
+        r.raise_for_status()
+        data = r.json()
+        astro = data.get("astronomy", {})
+        sun, moon = astro.get("sun", {}), astro.get("moon", {})
+        out = []
         for k, l in [("sunrise","Sunrise"),("sunset","Sunset"),("solar_noon","Solar Noon"),("day_length","Day Length")]:
             if sun.get(k): out.append(f"{l}: {sun[k]}")
         for k, l in [("moonrise","Moonrise"),("moonset","Moonset"),("phase","Moon Phase")]:
@@ -676,14 +694,17 @@ def get_astronomy(location="Islamabad,PK"):
 def get_planet_riseset(planet_name):
     try:
         observer = Observer(33.6844, 73.0479, 0)
-        pmap = {"mercury": Body.Mercury, "venus": Body.Venus, "mars": Body.Mars, "jupiter": Body.Jupiter, "saturn": Body.Saturn}
+        pmap = {"mercury": Body.Mercury, "venus": Body.Venus, "mars": Body.Mars,
+                "jupiter": Body.Jupiter, "saturn": Body.Saturn}
         key = planet_name.lower()
         if key not in pmap: return f"Planet '{planet_name}' not supported."
-        body = pmap[key]; now = datetime.utcnow()
-        rise = SearchRiseSet(body, observer, Direction.Rise, now, 1); set_t = SearchRiseSet(body, observer, Direction.Set, now, 1)
-        out = [f"**{planet_name.capitalize()} rise/set for Islamabad ({now.strftime('%Y-%m-%d')} UTC):**"]
-        if rise: out.append(f"• Rise: {rise.strftime('%H:%M')} UTC")
-        if set_t: out.append(f"• Set: {set_t.strftime('%H:%M')} UTC")
+        body = pmap[key]
+        now = now_pkt()
+        rise = SearchRiseSet(body, observer, Direction.Rise, now, 1)
+        set_t = SearchRiseSet(body, observer, Direction.Set, now, 1)
+        out = [f"**{planet_name.capitalize()} rise/set — Islamabad ({now.strftime('%Y-%m-%d')} PKT):**"]
+        if rise: out.append(f"• Rise: {rise.strftime('%H:%M')} PKT")
+        if set_t: out.append(f"• Set: {set_t.strftime('%H:%M')} PKT")
         return "\n".join(out) if (rise or set_t) else f"No rise/set for {planet_name}."
     except Exception as e: return f"Planet failed: {e}"
 
@@ -751,19 +772,14 @@ def list_files() -> str:
 @tool
 def generate_image(prompt: str) -> str:
     """Generate an image based on a text prompt using Pollinations AI (free)."""
-    # Pollinations requires no API key for basic usage
-    # We use their Flux model which is free
     import urllib.parse
     
     encoded_prompt = urllib.parse.quote(prompt)
     image_url = f"https://image.pollinations.ai/prompt/{encoded_prompt}?model=flux-realism&width=1024&height=1024&nologo=true"
     
     try:
-        # Verify the URL is reachable (optional, but helps catch errors)
         response = requests.head(image_url, timeout=10)
         if response.status_code == 200:
-            # Return the URL directly. Streamlit's st.image can display URLs.
-            # But since you're using st.markdown, we wrap it in Markdown image syntax.
             return f"![Generated Image]({image_url})"
         else:
             return f"Image generation failed. Status: {response.status_code}"
@@ -864,17 +880,20 @@ def _make_model(provider, model_id):
         )
     raise RuntimeError(f"Unknown provider: {provider}")
 
-SYSTEM_PROMPT = (
-    "You are CraftGPT, a concise homework assistant. "
-    "Keep your answers SHORT and focused. "
-    "Aim for 100-200 words max unless the user asks for detail. "
-    "Use bullet points over paragraphs when possible. "
-    "Skip introductions, restatements, and conclusions. "
-    "Get straight to the answer. "
-    "IMPORTANT: If the user asks you to draw, generate, or create an image/picture, "
-    "you MUST use the generate_image tool. Do NOT use internet_search for images. "
-    "Never write essays."
-)
+def build_system_prompt():
+    pkt = now_pkt()
+    return (
+        "You are CraftGPT, a concise homework assistant. "
+        f"Current Pakistan Time (PKT, UTC+5): {pkt.strftime('%A, %B %d, %Y at %I:%M %p')}. "
+        "Keep your answers SHORT and focused. "
+        "Aim for 100-200 words max unless the user asks for detail. "
+        "Use bullet points over paragraphs when possible. "
+        "Skip introductions, restatements, and conclusions. "
+        "Get straight to the answer. "
+        "IMPORTANT: If the user asks you to draw, generate, or create an image/picture, "
+        "you MUST use the generate_image tool. Do NOT use internet_search for images. "
+        "Never write essays."
+    )
 
 def build_agent(model_id, provider):
     attempts = [(provider, model_id)] + [x for x in FALLBACK_CHAIN if x != (provider, model_id)]
@@ -886,7 +905,7 @@ def build_agent(model_id, provider):
                 model,
                 agent_tools,
                 checkpointer=checkpointer,
-                prompt=SYSTEM_PROMPT,
+                prompt=build_system_prompt(),
             )
             if (prov, mid) != (provider, model_id):
                 st.info(f"Fallback in use: **{mid}** ({prov})")
@@ -897,10 +916,9 @@ def build_agent(model_id, provider):
     raise RuntimeError(f"All models failed. Last error: {last_err}")
 
 # ============================================================
-# SIDEBAR (DEEPSEEK STYLE WITH SEARCH & MEDIA)
+# SIDEBAR
 # ============================================================
 with st.sidebar:
-    # 1. NEW CHAT BUTTON
     if not is_guest:
         if st.button("✎   New chat", use_container_width=True, key="sb_new_chat"):
             new = create_session("New Chat")
@@ -912,7 +930,6 @@ with st.sidebar:
             st.session_state.guest_thread_id = str(uuid.uuid4())
             st.rerun()
 
-    # 2. SEARCH & MEDIA BUTTONS (Compact Row)
     col_search, col_media = st.columns(2)
     with col_search:
         if st.button("🔍 Search", use_container_width=True, key="sb_search"):
@@ -925,7 +942,6 @@ with st.sidebar:
             st.session_state.show_search = False
             st.rerun()
 
-    # --- SEARCH PANEL ---
     if st.session_state.show_search and not is_guest:
         search_query = st.text_input(
             "Search", placeholder="Search chats...",
@@ -958,7 +974,6 @@ with st.sidebar:
                 st.caption("No matches.")
         st.markdown("<div class='sb-divider'></div>", unsafe_allow_html=True)
 
-    # --- MEDIA PANEL ---
     if st.session_state.show_media:
         st.markdown("<div class='sb-label'>Media</div>", unsafe_allow_html=True)
         if is_guest:
@@ -967,7 +982,6 @@ with st.sidebar:
             st.caption("Uploaded images live inside each chat.")
         st.markdown("<div class='sb-divider'></div>", unsafe_allow_html=True)
 
-    # 3. MODEL & UPLOAD
     st.markdown("<div class='sb-label'>Model</div>", unsafe_allow_html=True)
     selected_model_name = st.selectbox(
         "Model", options=list(model_mapping.keys()),
@@ -984,9 +998,8 @@ with st.sidebar:
     
     st.markdown("<div class='sb-divider'></div>", unsafe_allow_html=True)
 
-    # 4. SCROLLABLE HISTORY
     st.markdown("<div class='sb-label'>History</div>", unsafe_allow_html=True)
-    with st.container(height=350, border=False): # Reduced to 350 to fit the extra buttons
+    with st.container(height=350, border=False):
         if is_guest:
             st.caption("Guest chats are not saved")
         else:
@@ -1001,7 +1014,6 @@ with st.sidebar:
 
     st.markdown("<div class='sb-divider'></div>", unsafe_allow_html=True)
 
-    # 5. PINNED ACCOUNT (At the absolute bottom)
     if is_guest:
         st.markdown(
             "<div class='account-chip'>"
@@ -1030,14 +1042,22 @@ with st.sidebar:
             st.session_state.active_session_id = None
             st.rerun()
 
- 
 
 # ============================================================
 # MAIN AREA
 # ============================================================
 st.title("CraftGPT Agent")
 
-# --- META AI STYLE INTERACTIVE START SCREEN ---
+# --- PAKISTAN TIME DISPLAY (live clock) ---
+_pkt = now_pkt()
+st.markdown(
+    f"<div class='pkt-clock'>"
+    f"🇵🇰 {_pkt.strftime('%I:%M %p')} PKT &nbsp;·&nbsp; {_pkt.strftime('%A, %B %d, %Y')}"
+    f"</div>",
+    unsafe_allow_html=True,
+)
+
+# --- START SCREEN SUGGESTIONS ---
 show_suggestions = False
 if is_guest:
     show_suggestions = len(st.session_state.guest_messages) == 0
@@ -1047,7 +1067,6 @@ else:
 if show_suggestions:
     st.markdown("<br>", unsafe_allow_html=True)
     
-    # 1. The Top Tabs
     tab_selection = st.radio(
         "Mode:", 
         ["✨ Try CraftGPT", "Ask anything", "Take action", "Create images"],
@@ -1057,7 +1076,6 @@ if show_suggestions:
     
     st.markdown("<br>", unsafe_allow_html=True)
 
-    # 2. The Dynamic Grid
     if tab_selection == "✨ Try CraftGPT":
         c1, c2, c3 = st.columns(3)
         with c1:
@@ -1221,6 +1239,7 @@ img_base64 = None
 if uploaded_file:
     image = Image.open(uploaded_file); st.image(image, use_container_width=True)
     buf = io.BytesIO(); image.save(buf, format="JPEG"); img_base64 = base64.b64encode(buf.getvalue()).decode()
+
 # --- DIRECT IMAGE GENERATION (BYPASSES AGENT) ---
 if "direct_image_prompt" in st.session_state:
     img_prompt = st.session_state.direct_image_prompt
@@ -1231,14 +1250,11 @@ if "direct_image_prompt" in st.session_state:
         
     with st.chat_message("assistant", avatar=SPARKLE_AVATAR):
         with st.spinner("Generating image... (takes 3-5 seconds)"):
-            # Call the tool function directly with a dictionary
             img_markdown = generate_image.invoke({"prompt": img_prompt}) 
-            # Since Pollinations returns a markdown image tag, st.markdown works perfectly
             st.markdown(img_markdown)
             
     if not is_guest and st.session_state.active_session_id:
         save_message(st.session_state.active_session_id, "assistant", f"[Generated Image: {img_prompt}]")
-
 
 
 # --- AGENT CHAT ---
@@ -1246,10 +1262,7 @@ input_text = st.chat_input("Ask CraftGPT...")
 
 # Intercept long pastes (e.g., if it's over 3000 characters)
 if input_text and len(input_text) > 3000:
-    # 1. Save the massive text to a file
     saved_msg = save_long_text.invoke({"text": input_text})
-    
-    # 2. Change the prompt to tell the AI to read the file
     input_text = (
         f"I have pasted a very long text. I saved it to `pasted_text.txt`. "
         f"Please use the `read_file` tool to read `pasted_text.txt` and answer my question. "
