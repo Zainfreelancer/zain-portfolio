@@ -521,33 +521,20 @@ user_name = st.session_state.user["username"] if st.session_state.user else "gue
 
 # --- DATABASE HELPERS ---
 def load_sessions():
-    if is_guest or not user_id: return []
-    try:
-        return supabase.table("chat_sessions").select("*").eq("user_id", user_id).order("created_at", desc=True).execute().data
-    except Exception:
+    if is_guest or not user_id:
         return []
 
-def create_session(name):
-    if is_guest or not user_id: return None
     try:
-        r = supabase.table("chat_sessions").insert({"session_name": name, "user_id": user_id}).execute()
-        return r.data[0] if r.data else None
-    except Exception:
-        return None
+        rows = supabase.table("chat_sessions").select("*") \
+            .eq("user_id", user_id).order(
+                "created_at", desc=True
+            ).execute().data or []
 
-def delete_session(sid):
-    if is_guest or not user_id: return
-    try:
-        supabase.table("chat_messages").delete().eq("session_id", sid).eq("user_id", user_id).execute()
-        supabase.table("shared_chats").delete().eq("session_id", sid).eq("user_id", user_id).execute()
-        supabase.table("chat_sessions").delete().eq("id", sid).eq("user_id", user_id).execute()
-    except Exception:
-        pass
-
-def load_messages(sid):
-    if is_guest or not user_id or not sid: return []
-    try:
-        return supabase.table("chat_messages").select("*").eq("session_id", sid).eq("user_id", user_id).order("created_at").execute().data
+        return sorted(
+            rows,
+            key=lambda s: bool(s.get("is_pinned", False)),
+            reverse=True
+        )
     except Exception:
         return []
 
@@ -573,6 +560,86 @@ def update_session_title(sid, new_title):
     except Exception:
         pass
 
+def set_session_pinned(sid, pinned):
+    if is_guest or not user_id or not sid:
+        return False
+
+    try:
+        supabase.table("chat_sessions").update(
+            {"is_pinned": pinned}
+        ).eq("id", sid).eq("user_id", user_id).execute()
+        return True
+    except Exception as e:
+        st.error(f"Pin failed: {e}")
+        return False
+    
+    # --- SESSION HELPERS ---
+
+def create_session(title="New Chat"):
+    if is_guest or not user_id:
+        return None
+
+    try:
+        result = supabase.table("chat_sessions").insert({
+            "user_id": user_id,
+            "session_name": title
+        }).execute()
+
+        return result.data[0] if result.data else None
+
+    except Exception as e:
+        st.error(f"Session creation failed: {e}")
+        return None
+
+
+def load_messages(session_id):
+    if is_guest or not user_id or not session_id:
+        return []
+
+    try:
+        result = supabase.table("chat_messages").select("*") \
+            .eq("session_id", session_id) \
+            .eq("user_id", user_id) \
+            .order("created_at", desc=False) \
+            .execute()
+
+        return result.data or []
+
+    except Exception as e:
+        st.error(f"Message loading failed: {e}")
+        return []
+
+
+def delete_session(session_id):
+    if is_guest or not user_id or not session_id:
+        return False
+
+    try:
+        # Verify this chat belongs to the logged-in user
+        session = supabase.table("chat_sessions").select("id") \
+            .eq("id", session_id) \
+            .eq("user_id", user_id) \
+            .execute()
+
+        if not session.data:
+            return False
+
+        # Delete only this user's messages
+        supabase.table("chat_messages").delete() \
+            .eq("session_id", session_id) \
+            .eq("user_id", user_id).execute()
+
+        # Delete the chat
+        supabase.table("chat_sessions").delete() \
+            .eq("id", session_id) \
+            .eq("user_id", user_id).execute()
+
+        return True
+
+    except Exception as e:
+        st.error(f"Session deletion failed: {e}")
+        return False
+
 def generate_session_title(first_message: str) -> str:
     try:
         model = ChatOpenAI(
@@ -594,7 +661,7 @@ def generate_session_title(first_message: str) -> str:
 
 # --- SHARE HELPERS ---
 def generate_share_token():
-    return secrets.token_urlsafe(8)[:10]
+    return pysecrets.token_urlsafe(32)
 
 def get_share_link(sid):
     if is_guest or not user_id or not sid: return None
@@ -851,13 +918,14 @@ agent_tools = [internet_search, deep_scrape, astronomy_data, planet_riseset,
 FALLBACK_CHAIN = [
     ("groq",       "openai/gpt-oss-120b"),
     ("groq",       "openai/gpt-oss-20b"),
-    ("openrouter", "inclusionai/ling-3.0-flash-vl:free"),
+    ("openrouter", "qwen/qwen3.8-27b:free"),
 ]
+
 
 model_mapping = {
     "⚡ Instant & Smart (Groq)":    {"id": "openai/gpt-oss-120b",              "provider": "groq"},
     "💨 Fastest Replies (Groq)":    {"id": "openai/gpt-oss-20b",                 "provider": "groq"},
-    "🖼️ Vision & Analysis (Ling)":  {"id": "inclusionai/ling-3.0-flash-vl:free",   "provider": "openrouter"},
+    "🖼️ Vision & Analysis (Qwen)":  {"id": "qwen/qwen3.8-27b:free",             "provider": "openrouter"},
     "💻 Best for Coding (North)":   {"id": "cohere/north-mini-code:free",         "provider": "openrouter"},
 }
 
@@ -998,19 +1066,90 @@ with st.sidebar:
     
     st.markdown("<div class='sb-divider'></div>", unsafe_allow_html=True)
 
+ 
     st.markdown("<div class='sb-label'>History</div>", unsafe_allow_html=True)
+
     with st.container(height=350, border=False):
         if is_guest:
             st.caption("Guest chats are not saved")
         else:
-            for s in load_sessions():
-                is_active = s["id"] == st.session_state.active_session_id
-                label = f"● {s['session_name']}" if is_active else s["session_name"]
-                if st.button(label, key=f"sel_{s['id']}", use_container_width=True):
-                    st.session_state.active_session_id = s["id"]
-                    st.session_state.show_search = False
-                    st.session_state.show_media = False
-                    st.rerun()
+            sessions = load_sessions()
+
+            for s in sessions:
+                sid = s["id"]
+                is_active = sid == st.session_state.active_session_id
+                is_pinned = bool(s.get("is_pinned", False))
+
+                chat_col, menu_col = st.columns([5, 1])
+
+                with chat_col:
+                    label = f"● {s['session_name']}" if is_active else s["session_name"]
+
+                    if st.button(label, key=f"sel_{sid}", use_container_width=True):
+                        st.session_state.active_session_id = sid
+                        st.session_state.show_search = False
+                        st.session_state.show_media = False
+                        st.rerun()
+
+                with menu_col:
+                    with st.popover("⋯"):
+                        if st.button(
+                            "📌 Unpin chat" if is_pinned else "📌 Pin chat",
+                            key=f"pin_{sid}",
+                            use_container_width=True
+                        ):
+                            set_session_pinned(sid, not is_pinned)
+                            st.rerun()
+
+                        if st.button("✏️ Rename", key=f"rename_{sid}"):
+                            st.session_state.renaming_session_id = sid
+                            st.rerun()
+
+                        if st.button("🗑️ Delete", key=f"delete_{sid}"):
+                            st.session_state.pending_delete_id = sid
+                            st.rerun()
+
+                if st.session_state.get("renaming_session_id") == sid:
+                    new_name = st.text_input(
+                        "New chat name",
+                        value=s["session_name"],
+                        key=f"rename_input_{sid}"
+                    )
+
+                    c1, c2 = st.columns(2)
+
+                    with c1:
+                        if st.button("Save", key=f"save_{sid}"):
+                            if new_name.strip():
+                                update_session_title(sid, new_name.strip())
+                                st.session_state.renaming_session_id = None
+                                st.rerun()
+
+                    with c2:
+                        if st.button("Cancel", key=f"cancel_{sid}"):
+                            st.session_state.renaming_session_id = None
+                            st.rerun()
+
+                if st.session_state.get("pending_delete_id") == sid:
+                    st.warning(f"Delete '{s['session_name']}'?")
+
+                    c1, c2 = st.columns(2)
+
+                    with c1:
+                        if st.button("Confirm", key=f"confirm_{sid}"):
+                            delete_session(sid)
+
+                            if st.session_state.active_session_id == sid:
+                                st.session_state.active_session_id = None
+
+                            st.session_state.pending_delete_id = None
+                            st.rerun()
+
+                    with c2:
+                        if st.button("Cancel", key=f"cancel_delete_{sid}"):
+                            st.session_state.pending_delete_id = None
+                            st.rerun()
+
 
     st.markdown("<div class='sb-divider'></div>", unsafe_allow_html=True)
 
@@ -1301,9 +1440,9 @@ if input_text:
                 st.stop()
             handler = StreamlitLanggraphHandler(container=st.container(),
                 expand_new_thoughts=True, show_tool_calls=True, show_tool_results=True)
-            vision_models = ["inclusionai/ling-3.0-flash-vl:free"]
+            vision_models = ["qwen/qwen3.8-27b:free"]
             if img_base64 and selected_model_id not in vision_models:
-                st.warning("This model is text-only. Switch to Ling 3.0 Flash VL to analyze images.")
+                st.warning("This model is text-only. Switch to Qwen to analyze images.")
             try:
                 if img_base64:
                     user_message = {"role": "user", "content": [
