@@ -242,6 +242,7 @@ HUGGINGFACE_KEY = st.secrets.get("HUGGINGFACE_API_KEY") or os.getenv("HUGGINGFAC
 SUPABASE_URL   = st.secrets.get("SUPABASE_URL") or os.getenv("SUPABASE_URL")
 SUPABASE_ANON_KEY = st.secrets.get("SUPABASE_ANON_KEY") or os.getenv("SUPABASE_ANON_KEY")
 SUPABASE_DB_URL = st.secrets.get("SUPABASE_DB_URL") or os.getenv("SUPABASE_DB_URL")
+SERPER_KEY = st.secrets.get("SERPER_API_KEY") or os.getenv("SERPER_API_KEY")
 
 # --- WORKSPACE ---
 WORKSPACE = "agent_workspace"
@@ -717,6 +718,45 @@ else:
             st.session_state.active_session_id = new["id"] if new else None
 
 # --- TOOL FUNCTIONS ---
+def serper_search(query):
+    if not SERPER_KEY:
+        return "Serper search unavailable. API key missing."
+
+    try:
+        r = requests.post(
+            "https://google.serper.dev/search",
+            headers={
+                "X-API-KEY": SERPER_KEY,
+                "Content-Type": "application/json"
+            },
+            json={
+                "q": query,
+                "num": 5
+            },
+            timeout=15
+        )
+
+        r.raise_for_status()
+        data = r.json()
+        out = []
+
+        if data.get("answerBox"):
+            answer = data["answerBox"].get("answer") or data["answerBox"].get("snippet")
+            if answer:
+                out.append(f"**Answer:** {answer}\n")
+
+        for i, item in enumerate(data.get("organic", [])[:5], 1):
+            out.append(
+                f"{i}. **{item.get('title', '')}**\n"
+                f"   {item.get('snippet', '')}\n"
+                f"   Source: {item.get('link', '')}\n"
+            )
+
+        return "\n".join(out) or "No search results."
+
+    except Exception as e:
+        return f"Serper search failed: {e}"
+
 def tavily_search(query):
     if not TAVILY_KEY: return "Search unavailable."
     try:
@@ -869,7 +909,13 @@ def save_long_text(text: str, filename: str = "pasted_text.txt") -> str:
 # --- WRAP AS LANGCHAIN TOOLS ---
 @tool
 def internet_search(query: str) -> str:
-    """Search the web for current information, news, or facts."""
+    """Search the web using Serper, with Tavily as fallback."""
+    if SERPER_KEY:
+        result = serper_search(query)
+
+        if not result.startswith("Serper search failed:") and result != "No search results.":
+            return result
+
     return tavily_search(query)
 
 @tool
