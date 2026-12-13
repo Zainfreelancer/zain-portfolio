@@ -1257,10 +1257,174 @@ workspace = st.radio(
 )
 
 if workspace == "🎓 O/A Level Mode":
+
+
     st.title("🎓 O/A Level Mode")
     st.caption("Your dedicated Cambridge exam preparation workspace.")
-    st.info("O/A Level Mode is being built. Your exam tools will appear here.")
+
+    st.divider()
+
+    st.markdown("### 📚 Exam workspace")
+
+    level_col, subject_col = st.columns(2)
+
+    with level_col:
+        exam_level = st.selectbox(
+            "Choose your level",
+            ["O-Level / IGCSE", "AS-Level", "A2-Level"],
+            key="oa_exam_level",
+        )
+
+    with subject_col:
+        if exam_level == "O-Level / IGCSE":
+            subject_options = [
+                "Pakistan Studies",
+                "Islamiat",
+                "Global Citizenship",
+                "Biology",
+                "Chemistry",
+                "Physics",
+                "Computer Science",
+                "Business",
+                "Economics",
+                "Mathematics",
+                "English Language",
+            ]
+        else:
+            subject_options = [
+                "Biology",
+                "Chemistry",
+                "Physics",
+                "Computer Science",
+                "Mathematics",
+                "Economics",
+                "Business",
+                "English Language",
+            ]
+
+        if st.session_state.get("oa_subject") not in subject_options:
+            st.session_state["oa_subject"] = subject_options[0]
+
+        subject = st.selectbox(
+            "Choose your subject",
+            subject_options,
+            key="oa_subject",
+        )
+
+    st.divider()
+    st.markdown("### 🛠️ Choose your exam tool")
+
+    exam_tool = st.radio(
+        "Exam tool",
+        [
+            "📝 Marking Scheme Grader",
+            "🎯 Topical Questions",
+            "⚡ 5-Min Cheat Sheet",
+        ],
+        horizontal=True,
+        key="oa_exam_tool",
+    )
+
+    st.divider()
+
+    if exam_tool == "📝 Marking Scheme Grader":
+        st.markdown("### 📝 Marking Scheme Grader")
+
+        total_marks = st.number_input(
+            "Total marks",
+            min_value=1,
+            max_value=100,
+            value=5,
+            key="oa_total_marks",
+        )
+
+        question_topic = st.text_input(
+            "Topic (optional)",
+            key="oa_grader_topic",
+        )
+
+        exam_question = st.text_area(
+            "Past-paper question",
+            placeholder="Paste your exam question here...",
+            height=160,
+            key="oa_exam_question",
+        )
+
+        student_answer = st.text_area(
+            "Your answer",
+            placeholder="Write your answer here...",
+            height=220,
+            key="oa_student_answer",
+        )
+
+        st.button(
+            "📝 Grade my answer",
+            use_container_width=True,
+            key="oa_grade_button",
+            disabled=True,
+        )
+
+    elif exam_tool == "🎯 Topical Questions":
+        st.markdown("### 🎯 Topical Questions")
+
+        topic = st.text_input(
+            "Enter a topic",
+            key="oa_question_topic",
+        )
+
+        difficulty = st.selectbox(
+            "Difficulty",
+            ["Mixed difficulty", "Easy", "Medium", "Challenging"],
+            key="oa_question_difficulty",
+        )
+
+        question_count = st.selectbox(
+            "Number of questions",
+            [5, 10, 15, 20],
+            key="oa_question_count",
+        )
+
+        st.button(
+            "🎯 Generate practice questions",
+            use_container_width=True,
+            key="oa_generate_questions",
+            disabled=True,
+        )
+
+    else:
+        st.markdown("### ⚡ 5-Minute Cheat Sheet")
+
+        revision_topic = st.text_input(
+            "What topic do you want to revise?",
+            key="oa_revision_topic",
+        )
+
+        revision_style = st.selectbox(
+            "Revision style",
+            [
+                "Quick overview",
+                "Key definitions and concepts",
+                "Exam-focused revision",
+                "Formulas and key facts",
+            ],
+            key="oa_revision_style",
+        )
+
+        st.button(
+            "⚡ Create my cheat sheet",
+            use_container_width=True,
+            key="oa_create_cheatsheet",
+            disabled=True,
+        )
+
+    st.divider()
+    st.caption("CraftGPT Agent · O/A Level Mode · Version 1.0 Beta")
+
+
     st.stop()
+
+
+
 
 
 # --- START SCREEN SUGGESTIONS ---
