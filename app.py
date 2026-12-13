@@ -1480,12 +1480,14 @@ or indicative criteria.
                 st.markdown(saved_result["content"])
 
 
+    
     elif exam_tool == "🎯 Topical Questions":
         st.markdown("### 🎯 Topical Questions")
 
         topic = st.text_input(
             "Enter a topic",
             key="oa_question_topic",
+            placeholder="e.g. Cell structure, Osmosis, Electricity...",
         )
 
         difficulty = st.selectbox(
@@ -1500,12 +1502,104 @@ or indicative criteria.
             key="oa_question_count",
         )
 
-        st.button(
+        if st.button(
             "🎯 Generate practice questions",
             use_container_width=True,
             key="oa_generate_questions",
-            disabled=True,
-        )
+        ):
+            if not topic.strip():
+                st.warning("Please enter a topic first.")
+            else:
+                question_prompt = f"""
+You are an experienced Cambridge examination question setter.
+
+Create original exam-style practice questions.
+
+Level: {exam_level}
+Subject: {subject}
+Topic: {topic}
+Difficulty: {difficulty}
+Number of questions: {question_count}
+
+Requirements:
+1. Make questions appropriate to the selected level and subject.
+2. Use Cambridge-style wording and command words.
+3. Include a sensible mark allocation for every question.
+4. Include a mixture of question formats where appropriate.
+5. Do not claim these are actual past-paper questions.
+6. Keep the questions relevant to the specified topic.
+7. Provide a separate marking scheme after all questions.
+8. Make answers accurate and educational.
+
+Use this structure:
+
+# 🎯 Practice Questions
+
+For each question:
+### Question 1
+**[X marks]**
+Question text.
+
+...
+
+# ✅ Marking Scheme
+
+Provide numbered answers corresponding to each question.
+Explain the marking points clearly and show how marks are awarded.
+
+# 📊 Total Marks
+State the total marks available.
+"""
+
+                try:
+                    with st.spinner("Creating your Cambridge-style questions..."):
+                        provider = model_mapping[selected_model_name]["provider"]
+                        model = _make_model(
+                            provider,
+                            selected_model_id,
+                        ).bind(max_tokens=2500)
+
+                        response = model.invoke(question_prompt)
+                        result = response.content
+
+                        if isinstance(result, list):
+                            result = "\n".join(
+                                item.get("text", "")
+                                if isinstance(item, dict)
+                                else str(item)
+                                for item in result
+                            )
+
+                        st.session_state["oa_questions_result"] = {
+                            "context": (
+                                exam_level,
+                                subject,
+                                topic,
+                                difficulty,
+                                question_count,
+                            ),
+                            "content": str(result),
+                        }
+
+                except Exception as e:
+                    st.error(f"Question generation failed: {e}")
+
+        saved_questions = st.session_state.get("oa_questions_result")
+
+        if saved_questions:
+            current_context = (
+                exam_level,
+                subject,
+                topic,
+                difficulty,
+                question_count,
+            )
+
+            if saved_questions["context"] == current_context:
+                st.divider()
+                st.markdown("## 📚 Your practice paper")
+                st.markdown(saved_questions["content"])
+
 
     else:
         st.markdown("### ⚡ 5-Minute Cheat Sheet")
