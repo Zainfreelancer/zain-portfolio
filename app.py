@@ -1368,18 +1368,127 @@ if workspace == "🎓 O/A Level Mode":
     exam_tool = st.radio(
         "Exam tool",
         [
-            "📝 Marking Scheme Grader",
-            "🎯 Topical Questions",
-            "⚡ 5-Min Cheat Sheet",
-        ],
+           
+        "📝 Marking Scheme Grader",
+        "🎯 Topical Questions",
+        "⚡ 5-Min Cheat Sheet",
+        "📚 My Exam History",
+    ],
+        
         horizontal=True,
         key="oa_exam_tool",
     )
 
+    
+
+
     st.divider()
 
-    if exam_tool == "📝 Marking Scheme Grader":
+    if exam_tool == "📚 My Exam History":
+
+        st.markdown("### 📚 My Exam History")
+        st.caption("Your previously generated exam resources.")
+
+        if is_guest or not user_id:
+            st.info("Please log in to access your saved exam history.")
+
+        elif not exam_history_supabase:
+            st.error("Exam history database is not configured.")
+
+        else:
+            try:
+                with st.spinner("Loading your exam history..."):
+                    history_response = (
+                        exam_history_supabase
+                        .table("oa_exam_history")
+                        .select("*")
+                        .eq("user_id", user_id)
+                        .order("created_at", desc=True)
+                        .limit(100)
+                        .execute()
+                    )
+
+                    history_records = history_response.data or []
+
+                if not history_records:
+                    st.info("No saved exam activities yet.")
+
+                else:
+                    st.success(
+                        f"{len(history_records)} saved activities found."
+                    )
+
+                    tool_options = ["All tools"] + sorted({
+                        record.get("tool", "Unknown")
+                        for record in history_records
+                    })
+
+                    subject_options = ["All subjects"] + sorted({
+                        record.get("subject", "Unknown")
+                        for record in history_records
+                    })
+
+                    filter_col1, filter_col2 = st.columns(2)
+
+                    with filter_col1:
+                        selected_tool = st.selectbox(
+                            "Filter by tool",
+                            tool_options,
+                            key="history_tool_filter",
+                        )
+
+                    with filter_col2:
+                        selected_subject = st.selectbox(
+                            "Filter by subject",
+                            subject_options,
+                            key="history_subject_filter",
+                        )
+
+                    filtered_records = [
+                        record for record in history_records
+                        if (
+                            selected_tool == "All tools"
+                            or record.get("tool") == selected_tool
+                        )
+                        and (
+                            selected_subject == "All subjects"
+                            or record.get("subject") == selected_subject
+                        )
+                    ]
+
+                    st.caption(
+                        f"Showing {len(filtered_records)} activities."
+                    )
+
+                    for index, record in enumerate(filtered_records):
+                        tool_name = record.get("tool", "Unknown tool")
+                        topic_name = record.get("topic") or "Untitled topic"
+
+                        with st.expander(
+                            f"📘 {tool_name} — {topic_name}"
+                        ):
+                            st.write("**Subject:**", record.get("subject"))
+                            st.write("**Level:**", record.get("level"))
+                            st.caption(
+                                f"Saved: {record.get('created_at', '')}"
+                            )
+
+                            st.divider()
+
+                            st.markdown("### Your saved result")
+                            st.markdown(
+                                record.get("result") or "No result available."
+                            )
+
+                            with st.expander("View original inputs"):
+                                st.json(record.get("input_data") or {})
+
+            except Exception as e:
+                st.error(f"Could not load exam history: {e}")
+
+    elif exam_tool == "📝 Marking Scheme Grader":
         st.markdown("### 📝 Marking Scheme Grader")
+
 
         total_marks = st.number_input(
             "Total marks",
