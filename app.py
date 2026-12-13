@@ -276,6 +276,25 @@ def init_supabase() -> Client:
 
 supabase = init_supabase()
 
+# --- PRIVATE EXAM HISTORY CLIENT ---
+SUPABASE_SERVICE_ROLE_KEY = (
+    st.secrets.get("SUPABASE_SERVICE_ROLE_KEY")
+    or os.getenv("SUPABASE_SERVICE_ROLE_KEY")
+)
+
+@st.cache_resource
+def init_exam_history_supabase():
+    if not SUPABASE_URL or not SUPABASE_SERVICE_ROLE_KEY:
+        return None
+
+    return create_client(
+        SUPABASE_URL,
+        SUPABASE_SERVICE_ROLE_KEY
+    )
+
+exam_history_supabase = init_exam_history_supabase()
+
+
 # --- PASSWORD HASHING ---
 import bcrypt
 import secrets as pysecrets
@@ -1246,12 +1265,17 @@ st.markdown(
 # ============================================================
 # O/A LEVEL EXAM HISTORY — SUPABASE
 # ============================================================
+
 def save_oa_exam_history(tool, level, subject, topic, input_data, result):
     if is_guest or not user_id:
         return False
 
+    if not exam_history_supabase:
+        st.error("Exam history database is not configured.")
+        return False
+
     try:
-        supabase.table("oa_exam_history").insert({
+        exam_history_supabase.table("oa_exam_history").insert({
             "user_id": user_id,
             "tool": tool,
             "level": level,
@@ -1266,6 +1290,7 @@ def save_oa_exam_history(tool, level, subject, topic, input_data, result):
     except Exception as e:
         st.error(f"Exam history could not be saved: {e}")
         return False
+
 
 
 
