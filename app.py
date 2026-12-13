@@ -1242,6 +1242,27 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+
+# ============================================================
+# WORKSPACE SELECTOR
+# ============================================================
+st.markdown("### Choose your workspace")
+
+workspace = st.radio(
+    "Workspace",
+    ["🌐 General AI Agent", "🎓 O/A Level Mode"],
+    horizontal=True,
+    key="workspace_selector",
+    label_visibility="collapsed",
+)
+
+if workspace == "🎓 O/A Level Mode":
+    st.title("🎓 O/A Level Mode")
+    st.caption("Your dedicated Cambridge exam preparation workspace.")
+    st.info("O/A Level Mode is being built. Your exam tools will appear here.")
+    st.stop()
+
+
 # --- START SCREEN SUGGESTIONS ---
 show_suggestions = False
 if is_guest:
