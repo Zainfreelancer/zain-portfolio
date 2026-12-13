@@ -1460,18 +1460,17 @@ if workspace == "🎓 O/A Level Mode":
                         f"Showing {len(filtered_records)} activities."
                     )
 
+                    
                     for index, record in enumerate(filtered_records):
                         tool_name = record.get("tool", "Unknown tool")
                         topic_name = record.get("topic") or "Untitled topic"
+                        record_id = record.get("id")
 
-                        with st.expander(
-                            f"📘 {tool_name} — {topic_name}"
-                        ):
+                        with st.expander(f"📘 {tool_name} — {topic_name}"):
+
                             st.write("**Subject:**", record.get("subject"))
                             st.write("**Level:**", record.get("level"))
-                            st.caption(
-                                f"Saved: {record.get('created_at', '')}"
-                            )
+                            st.caption(f"Saved: {record.get('created_at', '')}")
 
                             st.divider()
 
@@ -1479,9 +1478,38 @@ if workspace == "🎓 O/A Level Mode":
                             st.markdown(
                                 record.get("result") or "No result available."
                             )
+        
 
-                            with st.expander("View original inputs"):
-                                st.json(record.get("input_data") or {})
+                            st.divider()
+
+                            st.markdown("**Original inputs**")
+                            st.json(record.get("input_data") or {})
+
+                            if st.button(
+                                "🗑️ Delete this activity",
+                                key=f"delete_exam_history_{record_id}",
+                                use_container_width=True,
+                            ):
+                                if record_id:
+                                    try:
+                                        (
+                                            exam_history_supabase
+                                            .table("oa_exam_history")
+                                            .delete()
+                                            .eq("id", record_id)
+                                            .eq("user_id", user_id)
+                                            .execute()
+                                        )
+                                                            
+
+                                        st.success("Activity deleted successfully!")
+                                        st.rerun()
+
+                                    except Exception as e:
+                                        st.error(f"Could not delete activity: {e}")
+                                else:
+                                    st.error("Could not identify this activity.")
+
 
             except Exception as e:
                 st.error(f"Could not load exam history: {e}")
