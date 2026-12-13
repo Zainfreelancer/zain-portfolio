@@ -1244,6 +1244,32 @@ st.markdown(
 
 
 # ============================================================
+# O/A LEVEL EXAM HISTORY — SUPABASE
+# ============================================================
+def save_oa_exam_history(tool, level, subject, topic, input_data, result):
+    if is_guest or not user_id:
+        return False
+
+    try:
+        supabase.table("oa_exam_history").insert({
+            "user_id": user_id,
+            "tool": tool,
+            "level": level,
+            "subject": subject,
+            "topic": topic,
+            "input_data": input_data,
+            "result": result,
+        }).execute()
+
+        return True
+
+    except Exception as e:
+        st.error(f"Exam history could not be saved: {e}")
+        return False
+
+
+
+# ============================================================
 # WORKSPACE SELECTOR
 # ============================================================
 st.markdown("### Choose your workspace")
@@ -1459,6 +1485,20 @@ or indicative criteria.
                             "content": str(result),
                         }
 
+                        save_oa_exam_history(
+                            tool="Marking Scheme Grader",
+                            level=exam_level,
+                            subject=subject,
+                            topic=question_topic,
+                            input_data={
+                                "question": exam_question,
+                                "student_answer": student_answer,
+                                "total_marks": total_marks,
+                                "mark_scheme": mark_scheme,
+                            },
+                            result=str(result),
+                        )
+
                 except Exception as e:
                     st.error(f"Grading failed: {e}")
 
@@ -1580,6 +1620,18 @@ State the total marks available.
                             ),
                             "content": str(result),
                         }
+
+                        save_oa_exam_history(
+                            tool="Topical Questions",
+                            level=exam_level,
+                            subject=subject,
+                            topic=topic,
+                            input_data={
+                                "difficulty": difficulty,
+                                "question_count": question_count,
+                            },
+                            result=str(result),
+                        )
 
                 except Exception as e:
                     st.error(f"Question generation failed: {e}")
@@ -1707,6 +1759,17 @@ in a clearly separated answer section.
                             ),
                             "content": str(result),
                         }
+
+                        save_oa_exam_history(
+                            tool="5-Min Cheat Sheet",
+                            level=exam_level,
+                            subject=subject,
+                            topic=revision_topic,
+                            input_data={
+                                "revision_style": revision_style,
+                            },
+                            result=str(result),
+                        )
 
                 except Exception as e:
                     st.error(f"Cheat sheet generation failed: {e}")
