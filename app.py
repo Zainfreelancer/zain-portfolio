@@ -1357,12 +1357,128 @@ if workspace == "🎓 O/A Level Mode":
             key="oa_student_answer",
         )
 
-        st.button(
+
+        mark_scheme = st.text_area(
+            "Official marking scheme (optional)",
+            placeholder="Paste the official mark scheme here, if available...",
+            height=140,
+            key="oa_mark_scheme",
+        )
+
+        if st.button(
             "📝 Grade my answer",
             use_container_width=True,
             key="oa_grade_button",
-            disabled=True,
-        )
+        ):
+            if not exam_question.strip():
+                st.warning("Please enter the exam question.")
+            elif not student_answer.strip():
+                st.warning("Please enter your answer.")
+            else:
+                grading_prompt = f"""
+You are an experienced Cambridge examination tutor.
+
+Assess the student's answer for the following examination:
+
+Level: {exam_level}
+Subject: {subject}
+Topic: {question_topic or "Not specified"}
+Maximum marks: {total_marks}
+
+EXAM QUESTION:
+{exam_question}
+
+STUDENT ANSWER:
+{student_answer}
+
+OFFICIAL MARK SCHEME:
+{mark_scheme.strip() if mark_scheme.strip() else "Not provided. Use cautious, syllabus-appropriate indicative marking criteria. Do not pretend these are official Cambridge marking points."}
+
+INSTRUCTIONS:
+1. Assess the answer against the supplied official mark scheme when available.
+2. Award only marks supported by the student's actual answer.
+3. Never invent official marking points.
+4. Explain why marks were awarded or withheld.
+5. Be fair and educational, not unnecessarily harsh.
+6. If the question cannot be marked reliably, explain why.
+7. Clearly label the score as an AI-estimated score, not an official Cambridge result.
+
+Use this exact structure:
+
+## 🎯 Estimated Score
+Marks: X / {total_marks}
+
+## ✅ Marks Earned
+Explain each creditworthy point.
+
+## ❌ Missing Marking Points
+Explain what the answer missed and how to improve it.
+
+## 📝 Improved Full-Mark Answer
+Provide a clear model answer appropriate to the selected level.
+
+## 📚 Understand the Concept
+Explain the underlying concept in simple language.
+
+## 💡 Examiner Tips
+Give useful exam technique advice, keywords and common mistakes.
+
+## ⚠️ Marking Confidence
+Explain whether the assessment is based on an official supplied mark scheme
+or indicative criteria.
+"""
+
+                try:
+                    with st.spinner("Examining your answer..."):
+                        provider = model_mapping[selected_model_name]["provider"]
+                        model = _make_model(
+                            provider,
+                            selected_model_id,
+                        ).bind(max_tokens=1600)
+
+                        response = model.invoke(grading_prompt)
+                        result = response.content
+
+                        if isinstance(result, list):
+                            result = "\n".join(
+                                item.get("text", "")
+                                if isinstance(item, dict)
+                                else str(item)
+                                for item in result
+                            )
+
+                        st.session_state["oa_grader_result"] = {
+                            "context": (
+                                exam_level,
+                                subject,
+                                exam_question,
+                                student_answer,
+                                total_marks,
+                                mark_scheme,
+                            ),
+                            "content": str(result),
+                        }
+
+                except Exception as e:
+                    st.error(f"Grading failed: {e}")
+
+        saved_result = st.session_state.get("oa_grader_result")
+
+        if saved_result:
+            current_context = (
+                exam_level,
+                subject,
+                exam_question,
+                student_answer,
+                total_marks,
+                mark_scheme,
+            )
+
+            if saved_result["context"] == current_context:
+                st.divider()
+                st.markdown("## 📊 Your examiner feedback")
+                st.markdown(saved_result["content"])
+
 
     elif exam_tool == "🎯 Topical Questions":
         st.markdown("### 🎯 Topical Questions")
