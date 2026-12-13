@@ -1601,12 +1601,15 @@ State the total marks available.
                 st.markdown(saved_questions["content"])
 
 
+    
     else:
         st.markdown("### ⚡ 5-Minute Cheat Sheet")
+        st.caption("Revise an entire topic with a focused, exam-ready summary.")
 
         revision_topic = st.text_input(
             "What topic do you want to revise?",
             key="oa_revision_topic",
+            placeholder="e.g. Osmosis, Cell structure, Electrolysis...",
         )
 
         revision_style = st.selectbox(
@@ -1620,12 +1623,109 @@ State the total marks available.
             key="oa_revision_style",
         )
 
-        st.button(
+        if st.button(
             "⚡ Create my cheat sheet",
             use_container_width=True,
             key="oa_create_cheatsheet",
-            disabled=True,
-        )
+        ):
+            if not revision_topic.strip():
+                st.warning("Please enter a topic first.")
+            else:
+                revision_prompt = f"""
+You are an experienced Cambridge examination revision tutor.
+
+Create a concise, accurate and useful revision cheat sheet.
+
+Level: {exam_level}
+Subject: {subject}
+Topic: {revision_topic}
+Revision style: {revision_style}
+
+Instructions:
+1. Keep the content appropriate for the selected level.
+2. Focus on important syllabus concepts.
+3. Use clear headings and bullet points.
+4. Highlight essential definitions and keywords.
+5. Include relevant examples where useful.
+6. Include important formulas and units where applicable.
+7. Include common examination mistakes.
+8. Add a short memory aid where appropriate.
+9. Include three quick self-test questions with answers
+   in a separate section at the end.
+10. Never invent official Cambridge syllabus requirements.
+11. Keep the sheet concise enough for approximately
+    five minutes of revision.
+
+Use this structure:
+
+# ⚡ Five-Minute Revision Sheet
+
+## 📚 Topic Overview
+
+## 🔑 Key Definitions
+
+## 🧠 Essential Concepts
+
+## ⭐ Must-Remember Facts
+
+## 📝 Exam Tips
+
+## ⚠️ Common Mistakes
+
+## 🧩 Memory Aid
+
+## 🎯 Quick Self-Test
+Provide three questions, followed by their answers
+in a clearly separated answer section.
+"""
+
+                try:
+                    with st.spinner("Preparing your revision sheet..."):
+                        provider = model_mapping[selected_model_name]["provider"]
+                        model = _make_model(
+                            provider,
+                            selected_model_id,
+                        ).bind(max_tokens=2000)
+
+                        response = model.invoke(revision_prompt)
+                        result = response.content
+
+                        if isinstance(result, list):
+                            result = "\n".join(
+                                item.get("text", "")
+                                if isinstance(item, dict)
+                                else str(item)
+                                for item in result
+                            )
+
+                        st.session_state["oa_cheatsheet_result"] = {
+                            "context": (
+                                exam_level,
+                                subject,
+                                revision_topic,
+                                revision_style,
+                            ),
+                            "content": str(result),
+                        }
+
+                except Exception as e:
+                    st.error(f"Cheat sheet generation failed: {e}")
+
+        saved_sheet = st.session_state.get("oa_cheatsheet_result")
+
+        if saved_sheet:
+            current_context = (
+                exam_level,
+                subject,
+                revision_topic,
+                revision_style,
+            )
+
+            if saved_sheet["context"] == current_context:
+                st.divider()
+                st.markdown("## 📖 Your revision sheet")
+                st.markdown(saved_sheet["content"])
+
 
     st.divider()
     st.caption("CraftGPT Agent · O/A Level Mode · Version 1.0 Beta")
