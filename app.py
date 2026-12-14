@@ -2217,6 +2217,55 @@ in a clearly separated answer section.
 
     st.stop()
 
+elif workspace == "🔭 Astronomy":
+
+    st.html("""
+    <div style="
+        background: linear-gradient(120deg, #17152B, #292052);
+        border: 1px solid #39305F;
+        border-radius: 18px;
+        padding: 28px;
+    ">
+        <div style="color:#A78BFA;font-size:12px;font-weight:700;">
+            CRAFTGPT • SPACE EXPLORATION
+        </div>
+        <div style="color:#F5F3FF;font-size:28px;font-weight:750;margin-top:10px;">
+            🔭 Astronomy Explorer
+        </div>
+        <div style="color:#B7B2CC;font-size:14px;margin-top:8px;">
+            Explore the Sun, Moon, planets and wonders of the universe.
+        </div>
+    </div>
+    """)
+
+    st.markdown("### ☀️ Sun & Moon")
+
+    if st.button("Refresh today's sky", key="astro_refresh"):
+        with st.spinner("Getting astronomy data..."):
+            st.session_state["astro_sun_moon"] = get_astronomy("Islamabad,PK")
+
+    if "astro_sun_moon" in st.session_state:
+        st.markdown(st.session_state["astro_sun_moon"])
+
+    st.divider()
+
+    st.markdown("### 🪐 Planet Explorer")
+
+    selected_planet = st.selectbox(
+        "Choose a planet",
+        ["Mercury", "Venus", "Mars", "Jupiter", "Saturn"],
+        key="astro_planet",
+    )
+
+    if st.button("Calculate rise & set", key="astro_planet_lookup"):
+        with st.spinner("Calculating planet information..."):
+            st.session_state["astro_planet_data"] = get_planet_riseset(selected_planet)
+
+    if "astro_planet_data" in st.session_state:
+        st.markdown(st.session_state["astro_planet_data"])
+
+    st.stop()
+
 
 
 
