@@ -869,7 +869,10 @@ def get_astronomy(location="Islamabad,PK"):
         ]:
             value = astro.get(key)
             if value is not None:
-                out.append(f"{label}: {value}")
+                if key == "moon_phase":
+                    value = str(value).replace("_", " ").title()
+
+                out.append(f"- **{label}:** {value}")
 
         return "\n".join(out) or "No astronomy data."
 
