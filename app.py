@@ -36,10 +36,15 @@ SHARE_BASE_URL = "https://craftgpt-agent.streamlit.app"
 # --- META AI-INSPIRED GLOBAL CSS ---
 st.markdown("""
     <style>
-        .stApp { background-color: #000000 !important; color: #E3E3E3 !important; }
+        .stApp {
+            background-color: #08090D !important;
+            color: #C4C7D0 !important;
+        }
         html, body, [class*="css"] {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
-                         Roboto, Helvetica, Arial, sans-serif;
+            font-family: Inter, -apple-system, BlinkMacSystemFont,
+                 "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            font-size: 15px;
+            -webkit-font-smoothing: antialiased;
         }
         #MainMenu {visibility: hidden;}
         footer {visibility: hidden;}
@@ -92,9 +97,10 @@ st.markdown("""
             padding: 6px 0 !important;
         }
         [data-testid="stChatMessage"] p {
-            color: #E3E3E3 !important;
+            color: #C4C7D0 !important;
             font-size: 15px !important;
-            line-height: 1.55 !important;
+            line-height: 1.7 !important;
+            font-weight: 400 !important;
         }
 
         .stDownloadButton > button {
