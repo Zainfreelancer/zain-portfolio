@@ -851,12 +851,30 @@ def get_astronomy(location="Islamabad,PK"):
             )
 
         data = r.json()
-        st.write("Astronomy API response:", data)
+        
+        
         astro = data.get("astronomy", {})
-        sun = astro.get("sun", {})
-        moon = astro.get("moon", {})
 
         out = []
+
+        for key, label in [
+            ("sunrise", "Sunrise"),
+            ("sunset", "Sunset"),
+            ("solar_noon", "Solar Noon"),
+            ("day_length", "Day Length"),
+            ("moonrise", "Moonrise"),
+            ("moonset", "Moonset"),
+            ("moon_phase", "Moon Phase"),
+            ("moon_illumination_percentage", "Moon Illumination"),
+        ]:
+            value = astro.get(key)
+            if value is not None:
+                out.append(f"{label}: {value}")
+
+        return "\n".join(out) or "No astronomy data."
+
+
+        
 
         for k, label in [
             ("sunrise", "Sunrise"),
