@@ -247,12 +247,26 @@ OPENROUTER_KEY = st.secrets.get("OPENROUTER_API_KEY") or os.getenv("OPENROUTER_A
 GROQ_KEY       = st.secrets.get("GROQ_API_KEY") or os.getenv("GROQ_API_KEY")
 TAVILY_KEY     = st.secrets.get("TAVILY_API_KEY") or os.getenv("TAVILY_API_KEY")
 FIRECRAWL_KEY  = st.secrets.get("FIRECRAWL_API_KEY") or os.getenv("FIRECRAWL_API_KEY")
-IPGEO_KEY      = st.secrets.get("IPGEOLOCATION_API_KEY") or os.getenv("IPGEOLOCATION_API_KEY")
+IPGEO_SECRET = st.secrets.get("IPGEOLOCATION_API_KEY")
+IPGEO_ENV = os.getenv("IPGEOLOCATION_API_KEY")
+IPGEO_KEY = IPGEO_SECRET or IPGEO_ENV
 HUGGINGFACE_KEY = st.secrets.get("HUGGINGFACE_API_KEY") or os.getenv("HUGGINGFACE_API_KEY")
 SUPABASE_URL   = st.secrets.get("SUPABASE_URL") or os.getenv("SUPABASE_URL")
 SUPABASE_ANON_KEY = st.secrets.get("SUPABASE_ANON_KEY") or os.getenv("SUPABASE_ANON_KEY")
 SUPABASE_DB_URL = st.secrets.get("SUPABASE_DB_URL") or os.getenv("SUPABASE_DB_URL")
 SERPER_KEY = st.secrets.get("SERPER_API_KEY") or os.getenv("SERPER_API_KEY")
+
+st.write(
+    "IPGeolocation key source:",
+    "Streamlit Secrets" if IPGEO_SECRET
+    else "Environment Variable" if IPGEO_ENV
+    else "Missing"
+)
+
+st.write(
+    "IPGeolocation key length:",
+    len(IPGEO_KEY) if IPGEO_KEY else 0
+)
 
 # --- WORKSPACE ---
 WORKSPACE = "agent_workspace"
