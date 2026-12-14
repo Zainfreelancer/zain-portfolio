@@ -1191,7 +1191,7 @@ def build_agent(model_id, provider):
     raise RuntimeError(f"All models failed. Last error: {last_err}")
 
     if "workspace_selector" not in st.session_state:
-    st.session_state["workspace_selector"] = "🌐 General AI Agent"
+        st.session_state["workspace_selector"] = "🌐 General AI Agent"
 
 # ============================================================
 # SIDEBAR
