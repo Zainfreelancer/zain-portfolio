@@ -1422,19 +1422,32 @@ if workspace == "🎓 O/A Level Mode":
             "English Language",
         ]
 
+    
+
+    
+    st.markdown("### 📚 Choose your subject")
+    st.caption("Select a subject to personalise your exam workspace.")
+
+    # Keep the selected subject valid when the level changes
     if st.session_state.get("oa_subject") not in subject_options:
         st.session_state["oa_subject"] = subject_options[0]
 
-    st.markdown("### 📚 Choose your subject")
+    subject_columns = st.columns(4)
 
-    subject = st.radio(
-        "Subject",
-        subject_options,
-        horizontal=True,
-        key="oa_subject",
-        label_visibility="collapsed",
-    )
+    for index, subject_name in enumerate(subject_options):
+        with subject_columns[index % 4]:
+            is_selected = st.session_state["oa_subject"] == subject_name
 
+            if st.button(
+                f"{'✦ ' if is_selected else ''}{subject_name}",
+                key=f"oa_subject_pill_{index}",
+                use_container_width=True,
+                type="primary" if is_selected else "secondary",
+            ):
+                st.session_state["oa_subject"] = subject_name
+                st.rerun()
+
+    subject = st.session_state["oa_subject"]
     st.divider()
 
 
