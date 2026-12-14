@@ -872,6 +872,9 @@ def get_astronomy(location="Islamabad,PK"):
                 if key == "moon_phase":
                     value = str(value).replace("_", " ").title()
 
+                if key == "moon_illumination_percentage":
+                    value = f"{value}%"
+
                 out.append(f"- **{label}:** {value}")
 
         return "\n".join(out) or "No astronomy data."
