@@ -1231,7 +1231,8 @@ with st.sidebar:
 
     for nav_label, nav_value in workspace_options:
         is_selected = (
-            st.session_state["workspace_selector"] == nav_value
+            st.session_state.get("workspace_selector", "🌐 General AI Agent")
+            == nav_value
         )
 
         if st.button(
