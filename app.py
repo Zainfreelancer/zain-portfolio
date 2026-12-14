@@ -1344,7 +1344,11 @@ st.html("""
 
 workspace = st.radio(
     "Workspace",
-    ["🌐 General AI Agent", "🎓 O/A Level Mode"],
+    [
+        "🌐 General AI Agent",
+        "🎓 O/A Level Mode",
+        "🔭 Astronomy",
+    ],
     horizontal=True,
     key="workspace_selector",
     label_visibility="collapsed",
@@ -1594,6 +1598,49 @@ if workspace == "🎓 O/A Level Mode":
     exam_tool = st.session_state["oa_exam_tool"]
 
     st.divider()
+
+    st.html("""
+    <div style="
+        background: linear-gradient(115deg, #17152B, #24204A, #19172D);
+        border: 1px solid #39305F;
+        border-radius: 18px;
+        padding: 25px 28px;
+        margin: 18px 0;
+    ">
+        <div style="
+            color: #A78BFA;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            margin-bottom: 9px;
+        ">BEYOND THE CLASSROOM</div>
+
+        <div style="
+            color: #F5F3FF;
+            font-size: 23px;
+            font-weight: 750;
+            margin-bottom: 7px;
+        ">🔭 Explore the Universe</div>
+
+        <div style="
+            color: #B7B2CC;
+            font-size: 14px;
+            line-height: 1.6;
+        ">Discover the Sun, Moon, planets and wonders of space
+        with your own Astronomy workspace.</div>
+    </div>
+    """)
+
+    def open_astronomy():
+        st.session_state["workspace_selector"] = "🔭 Astronomy"
+
+    st.button(
+        "Explore Astronomy →",
+        key="oa_open_astronomy",
+        use_container_width=True,
+        type="primary",
+        on_click=open_astronomy,
+    )
 
 
 
