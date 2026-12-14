@@ -1506,6 +1506,7 @@ if workspace == "🎓 O/A Level Mode":
 
 
     
+    
     st.markdown("### 🛠️ Your exam toolkit")
     st.caption("Choose a tool to start practising or revising.")
 
@@ -1547,15 +1548,39 @@ if workspace == "🎓 O/A Level Mode":
 
             with st.container(border=True):
                 st.markdown(
-                    f"<div style='font-size:30px; margin-bottom:10px;'>{tool_icon}</div>",
+                    f"""
+                    <div style="
+                        font-size:32px;
+                        margin-bottom:14px;
+                    ">{tool_icon}</div>
+
+                    <div style="
+                        font-size:16px;
+                        font-weight:700;
+                        min-height:48px;
+                        display:flex;
+                        align-items:center;
+                        color:#F3F0FF;
+                    ">{tool_title}</div>
+
+                    <div style="
+                        color:#A5A2B8;
+                        font-size:13px;
+                        line-height:1.5;
+                        min-height:42px;
+                        margin-top:6px;
+                    ">{tool_description}</div>
+
+                    <div style="
+                        font-size:12px;
+                        color:{'#A78BFA' if selected else '#77758B'};
+                        margin-top:12px;
+                        margin-bottom:8px;
+                        font-weight:600;
+                    ">{'✦ Currently selected' if selected else 'Ready to open'}</div>
+                    """,
                     unsafe_allow_html=True,
                 )
-
-                st.markdown(f"**{tool_title}**")
-                st.caption(tool_description)
-
-                if selected:
-                    st.caption("🟣 Currently selected")
 
                 if st.button(
                     "Open tool →",
@@ -1569,6 +1594,7 @@ if workspace == "🎓 O/A Level Mode":
     exam_tool = st.session_state["oa_exam_tool"]
 
     st.divider()
+
 
 
     if exam_tool == "📚 My Exam History":
