@@ -219,29 +219,7 @@ st.markdown("""
         }
 
 
-        /* --- HORIZONTAL SUBJECT PILLS --- */
-        div[data-testid="stRadio"] div[role="radiogroup"] {
-            display: flex;
-            flex-wrap: nowrap;
-            overflow-x: auto;
-            gap: 10px;
-            padding: 10px 2px 14px;
-            scrollbar-width: thin;
-        }
-
-        div[data-testid="stRadio"] div[role="radiogroup"] > label {
-            flex: 0 0 auto;
-            background: #1C1C2E;
-            border: 1px solid #26263A;
-            border-radius: 999px;
-            padding: 9px 16px;
-            transition: all 0.2s ease;
-        }
-
-        div[data-testid="stRadio"] div[role="radiogroup"] > label:hover {
-            border-color: #8B5CF6;
-            background: #292344;
-        }
+        
 
     </style>
 """, unsafe_allow_html=True)
