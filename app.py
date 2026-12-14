@@ -1307,7 +1307,7 @@ def save_oa_exam_history(tool, level, subject, topic, input_data, result):
 # ============================================================
 # WORKSPACE SELECTOR
 # ============================================================
-st.markdown("""
+st.html("""
 <div style="
     padding: 22px 24px;
     margin: 4px 0 16px 0;
@@ -1340,7 +1340,7 @@ st.markdown("""
         margin-top: 5px;
     ">Learn, practise and explore with the right tools for your goals.</div>
 </div>
-""", unsafe_allow_html=True)
+""")
 
 workspace = st.radio(
     "Workspace",
@@ -1353,7 +1353,7 @@ workspace = st.radio(
 if workspace == "🎓 O/A Level Mode":
 
 
-    st.markdown("""
+    st.html("""
 <div style="
     padding: 26px;
     margin: 8px 0 20px 0;
@@ -1385,7 +1385,7 @@ if workspace == "🎓 O/A Level Mode":
     ">Your dedicated Cambridge exam preparation workspace.
        Practise, revise and strengthen your understanding.</div>
 </div>
-""", unsafe_allow_html=True)
+""")
 
     st.markdown("### 📚 Your learning workspace")
 
