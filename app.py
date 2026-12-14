@@ -1438,23 +1438,71 @@ if workspace == "🎓 O/A Level Mode":
     st.divider()
 
 
+    
     st.markdown("### 🛠️ Your exam toolkit")
     st.caption("Choose a tool to start practising or revising.")
 
-    exam_tool = st.radio(
-        "Exam tool",
-        [
+    exam_tools = [
+        (
             "📝 Marking Scheme Grader",
+            "📝",
+            "Marking Scheme Grader",
+            "Get AI feedback on your answers."
+        ),
+        (
             "🎯 Topical Questions",
+            "🎯",
+            "Topical Questions",
+            "Generate practice questions by topic."
+        ),
+        (
             "⚡ 5-Min Cheat Sheet",
+            "⚡",
+            "5-Min Cheat Sheet",
+            "Quick revision notes in minutes."
+        ),
+        (
             "📚 My Exam History",
-        ],
-        horizontal=True,
-        key="oa_exam_tool",
-        label_visibility="collapsed",
-    )
+            "🕒",
+            "My Exam History",
+            "View your saved sessions and results."
+        ),
+    ]
+
+    if "oa_exam_tool" not in st.session_state:
+        st.session_state["oa_exam_tool"] = "📝 Marking Scheme Grader"
+
+    tool_columns = st.columns(4)
+
+    for index, (tool_value, tool_icon, tool_title, tool_description) in enumerate(exam_tools):
+        with tool_columns[index]:
+            selected = st.session_state["oa_exam_tool"] == tool_value
+
+            with st.container(border=True):
+                st.markdown(
+                    f"<div style='font-size:30px; margin-bottom:10px;'>{tool_icon}</div>",
+                    unsafe_allow_html=True,
+                )
+
+                st.markdown(f"**{tool_title}**")
+                st.caption(tool_description)
+
+                if selected:
+                    st.caption("🟣 Currently selected")
+
+                if st.button(
+                    "Open tool →",
+                    key=f"oa_tool_card_{index}",
+                    use_container_width=True,
+                    type="primary" if selected else "secondary",
+                ):
+                    st.session_state["oa_exam_tool"] = tool_value
+                    st.rerun()
+
+    exam_tool = st.session_state["oa_exam_tool"]
 
     st.divider()
+
 
     if exam_tool == "📚 My Exam History":
         st.markdown("### 📚 My Exam History")
