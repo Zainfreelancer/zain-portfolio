@@ -1190,10 +1190,62 @@ def build_agent(model_id, provider):
             continue
     raise RuntimeError(f"All models failed. Last error: {last_err}")
 
+    if "workspace_selector" not in st.session_state:
+    st.session_state["workspace_selector"] = "🌐 General AI Agent"
+
 # ============================================================
 # SIDEBAR
 # ============================================================
 with st.sidebar:
+    # --- CRAFTGPT BRANDING ---
+    st.markdown("""
+        <div style="padding:12px 4px 22px 4px;">
+            <div style="
+                font-size:25px;
+                font-weight:800;
+                color:#F5F3FF;
+                letter-spacing:-0.7px;
+            ">✦ CraftGPT</div>
+            <div style="
+                color:#A5A0BD;
+                font-size:12px;
+                margin-top:4px;
+            ">Study Smarter. Achieve More.</div>
+        </div>
+        <div style="
+            height:1px;
+            background:#29263D;
+            margin-bottom:16px;
+        "></div>
+    """, unsafe_allow_html=True)
+
+    # --- WORKSPACE NAVIGATION ---
+    st.markdown("<div class='sb-label'>WORKSPACES</div>",
+                unsafe_allow_html=True)
+
+    workspace_options = [
+        ("🏠 Home", "🌐 General AI Agent"),
+        ("🎓 O/A Level Mode", "🎓 O/A Level Mode"),
+        ("🔭 Astronomy Explorer", "🔭 Astronomy"),
+    ]
+
+    for nav_label, nav_value in workspace_options:
+        is_selected = (
+            st.session_state["workspace_selector"] == nav_value
+        )
+
+        if st.button(
+            nav_label,
+            key=f"sb_workspace_{nav_value}",
+            use_container_width=True,
+            type="primary" if is_selected else "secondary",
+        ):
+            st.session_state["workspace_selector"] = nav_value
+            st.rerun()
+
+    st.markdown("<div class='sb-divider'></div>",
+                unsafe_allow_html=True)
+
     if not is_guest:
         if st.button("✎   New chat", use_container_width=True, key="sb_new_chat"):
             new = create_session("New Chat")
@@ -1474,17 +1526,7 @@ st.html("""
 </div>
 """)
 
-workspace = st.radio(
-    "Workspace",
-    [
-        "🌐 General AI Agent",
-        "🎓 O/A Level Mode",
-        "🔭 Astronomy",
-    ],
-    horizontal=True,
-    key="workspace_selector",
-    label_visibility="collapsed",
-)
+workspace = st.session_state["workspace_selector"]
 
 if workspace == "🎓 O/A Level Mode":
 
