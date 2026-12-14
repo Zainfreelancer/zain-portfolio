@@ -1188,10 +1188,13 @@ def build_agent(model_id, provider):
         except Exception as e:
             last_err = e
             continue
-    raise RuntimeError(f"All models failed. Last error: {last_err}")
+        raise RuntimeError(f"All models failed. Last error: {last_err}")
 
-    if "workspace_selector" not in st.session_state:
-        st.session_state["workspace_selector"] = "🌐 General AI Agent"
+
+# --- WORKSPACE STATE ---
+if "workspace_selector" not in st.session_state:
+    st.session_state["workspace_selector"] = "🌐 General AI Agent"
+
 
 # ============================================================
 # SIDEBAR
@@ -1527,7 +1530,10 @@ st.html("""
 </div>
 """)
 
-workspace = st.session_state["workspace_selector"]
+workspace = st.session_state.get(
+    "workspace_selector",
+    "🌐 General AI Agent"
+)
 
 if workspace == "🎓 O/A Level Mode":
 
