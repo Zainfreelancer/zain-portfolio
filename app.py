@@ -11,7 +11,7 @@ import streamlit as st
 from PIL import Image
 import requests
 from supabase import create_client, Client
-from astronomy import Observer, SearchRiseSet, Direction, Body
+from astronomy import Observer, SearchRiseSet, Direction, Body, Time
 
 from langchain_core.tools import tool
 from langchain_openai import ChatOpenAI
@@ -827,22 +827,76 @@ def get_astronomy(location="Islamabad,PK"):
         return "\n".join(out) or "No astronomy data."
     except Exception as e: return f"Astronomy failed: {e}"
 
+
 def get_planet_riseset(planet_name):
     try:
         observer = Observer(33.6844, 73.0479, 0)
-        pmap = {"mercury": Body.Mercury, "venus": Body.Venus, "mars": Body.Mars,
-                "jupiter": Body.Jupiter, "saturn": Body.Saturn}
-        key = planet_name.lower()
-        if key not in pmap: return f"Planet '{planet_name}' not supported."
+
+        pmap = {
+            "mercury": Body.Mercury,
+            "venus": Body.Venus,
+            "mars": Body.Mars,
+            "jupiter": Body.Jupiter,
+            "saturn": Body.Saturn,
+            "uranus": Body.Uranus,
+            "neptune": Body.Neptune,
+        }
+
+        key = planet_name.lower().strip()
+
+        if key not in pmap:
+            return f"Planet '{planet_name}' not supported."
+
         body = pmap[key]
+
+        # Convert Pakistan time to UTC for Astronomy Engine.
         now = now_pkt()
-        rise = SearchRiseSet(body, observer, Direction.Rise, now, 1)
-        set_t = SearchRiseSet(body, observer, Direction.Set, now, 1)
-        out = [f"**{planet_name.capitalize()} rise/set — Islamabad ({now.strftime('%Y-%m-%d')} PKT):**"]
-        if rise: out.append(f"• Rise: {rise.strftime('%H:%M')} PKT")
-        if set_t: out.append(f"• Set: {set_t.strftime('%H:%M')} PKT")
-        return "\n".join(out) if (rise or set_t) else f"No rise/set for {planet_name}."
-    except Exception as e: return f"Planet failed: {e}"
+        utc_now = now.astimezone(timezone.utc)
+
+        start_time = Time.Make(
+            utc_now.year,
+            utc_now.month,
+            utc_now.day,
+            utc_now.hour,
+            utc_now.minute,
+            utc_now.second + utc_now.microsecond / 1000000,
+        )
+
+        rise = SearchRiseSet(
+            body, observer, Direction.Rise, start_time, 1
+        )
+
+        set_t = SearchRiseSet(
+            body, observer, Direction.Set, start_time, 1
+        )
+
+        out = [
+            f"**{planet_name.capitalize()} rise/set — Islamabad "
+            f"({now.strftime('%Y-%m-%d')} PKT):**"
+        ]
+
+        if rise:
+            rise_pkt = rise.Utc().replace(
+                tzinfo=timezone.utc
+            ).astimezone(now.tzinfo)
+
+            out.append(f"• Rise: {rise_pkt.strftime('%H:%M')} PKT")
+        else:
+            out.append("• Rise: No event found in the next 24 hours.")
+
+        if set_t:
+            set_pkt = set_t.Utc().replace(
+                tzinfo=timezone.utc
+            ).astimezone(now.tzinfo)
+
+            out.append(f"• Set: {set_pkt.strftime('%H:%M')} PKT")
+        else:
+            out.append("• Set: No event found in the next 24 hours.")
+
+        return "\n".join(out)
+
+    except Exception as e:
+        return f"Planet calculation failed: {e}"
 
 # --- CODE EXECUTION TOOL ---
 @tool
