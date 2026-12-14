@@ -765,7 +765,8 @@ def serper_search(query):
             timeout=15
         )
 
-        r.raise_for_status()
+        if r.status_code != 200:
+            return f"IPGeolocation API Error {r.status_code}: {r.text}"
         data = r.json()
         out = []
 
