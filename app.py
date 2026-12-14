@@ -256,17 +256,7 @@ SUPABASE_ANON_KEY = st.secrets.get("SUPABASE_ANON_KEY") or os.getenv("SUPABASE_A
 SUPABASE_DB_URL = st.secrets.get("SUPABASE_DB_URL") or os.getenv("SUPABASE_DB_URL")
 SERPER_KEY = st.secrets.get("SERPER_API_KEY") or os.getenv("SERPER_API_KEY")
 
-st.write(
-    "IPGeolocation key source:",
-    "Streamlit Secrets" if IPGEO_SECRET
-    else "Environment Variable" if IPGEO_ENV
-    else "Missing"
-)
 
-st.write(
-    "IPGeolocation key length:",
-    len(IPGEO_KEY) if IPGEO_KEY else 0
-)
 
 # --- WORKSPACE ---
 WORKSPACE = "agent_workspace"
@@ -781,6 +771,7 @@ def serper_search(query):
 
         r.raise_for_status()
         data = r.json()
+        
         out = []
 
         if data.get("answerBox"):
@@ -860,6 +851,7 @@ def get_astronomy(location="Islamabad,PK"):
             )
 
         data = r.json()
+        st.write("Astronomy API response:", data)
         astro = data.get("astronomy", {})
         sun = astro.get("sun", {})
         moon = astro.get("moon", {})
