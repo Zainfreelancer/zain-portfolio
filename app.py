@@ -765,8 +765,7 @@ def serper_search(query):
             timeout=15
         )
 
-        if r.status_code != 200:
-            return f"IPGeolocation API Error {r.status_code}: {r.text}"
+        r.raise_for_status()
         data = r.json()
         out = []
 
@@ -810,23 +809,71 @@ def firecrawl_search(query):
         return "\n".join(out) or "No results."
     except Exception as e: return f"Firecrawl failed: {e}"
 
+
 def get_astronomy(location="Islamabad,PK"):
-    if not IPGEO_KEY: return "Astronomy unavailable."
+    if not IPGEO_KEY:
+        return "Astronomy unavailable: API key is missing."
+
     try:
         today = now_pkt().strftime("%Y-%m-%d")
-        r = requests.get("https://api.ipgeolocation.io/v3/astronomy",
-            params={"apiKey": IPGEO_KEY, "location": location, "date": today}, timeout=15)
-        r.raise_for_status()
+
+        r = requests.get(
+            "https://api.ipgeolocation.io/v3/astronomy",
+            params={
+                "apiKey": IPGEO_KEY,
+                "location": location,
+                "date": today,
+            },
+            timeout=15,
+        )
+
+        if r.status_code != 200:
+            try:
+                error_data = r.json()
+                error_message = str(
+                    error_data.get("message")
+                    or error_data.get("error")
+                    or "Unknown API error"
+                )
+            except ValueError:
+                error_message = "Could not read API error response."
+
+            error_message = error_message.replace(IPGEO_KEY, "[REDACTED]")
+
+            return (
+                f"IPGeolocation API Error {r.status_code}: "
+                f"{error_message}"
+            )
+
         data = r.json()
         astro = data.get("astronomy", {})
-        sun, moon = astro.get("sun", {}), astro.get("moon", {})
+        sun = astro.get("sun", {})
+        moon = astro.get("moon", {})
+
         out = []
-        for k, l in [("sunrise","Sunrise"),("sunset","Sunset"),("solar_noon","Solar Noon"),("day_length","Day Length")]:
-            if sun.get(k): out.append(f"{l}: {sun[k]}")
-        for k, l in [("moonrise","Moonrise"),("moonset","Moonset"),("phase","Moon Phase")]:
-            if moon.get(k): out.append(f"{l}: {moon[k]}")
+
+        for k, label in [
+            ("sunrise", "Sunrise"),
+            ("sunset", "Sunset"),
+            ("solar_noon", "Solar Noon"),
+            ("day_length", "Day Length"),
+        ]:
+            if sun.get(k):
+                out.append(f"{label}: {sun[k]}")
+
+        for k, label in [
+            ("moonrise", "Moonrise"),
+            ("moonset", "Moonset"),
+            ("phase", "Moon Phase"),
+        ]:
+            if moon.get(k):
+                out.append(f"{label}: {moon[k]}")
+
         return "\n".join(out) or "No astronomy data."
-    except Exception as e: return f"Astronomy failed: {e}"
+
+    except Exception as e:
+        return f"Astronomy failed: {type(e).__name__}"
+
 
 
 def get_planet_riseset(planet_name):
