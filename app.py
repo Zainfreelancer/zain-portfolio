@@ -1610,7 +1610,53 @@ if workspace == "🎓 O/A Level Mode":
     
 
     
-    
+  
+
+    st.markdown("""
+        <style>
+        /* Subject selector — scoped styling */
+        div[class*="st-key-oa_subject_pill_"] button {
+            border-radius: 999px !important;
+            min-height: 43px !important;
+            padding: 8px 12px !important;
+            background: #1C1C2E !important;
+            border: 1px solid #34314D !important;
+            color: #C9C5DA !important;
+            font-weight: 600 !important;
+            transition: all 0.2s ease !important;
+        }
+
+        div[class*="st-key-oa_subject_pill_"] button:hover {
+            border-color: #8B5CF6 !important;
+            color: #FFFFFF !important;
+            background: #292440 !important;
+        }
+
+        div[class*="st-key-oa_subject_pill_"] button[kind="primary"],
+        div[class*="st-key-oa_subject_pill_"] button[data-testid="stBaseButton-primary"] {
+            background: linear-gradient(110deg, #6D4AFF, #8B5CF6) !important;
+            border: 1px solid #9B80FF !important;
+            color: #FFFFFF !important;
+            box-shadow: 0 3px 14px rgba(109, 74, 255, 0.22) !important;
+        }
+
+        div[class*="st-key-oa_more_subjects"] button {
+            border-radius: 999px !important;
+            min-height: 43px !important;
+            background: #242039 !important;
+            border: 1px dashed #7762B8 !important;
+            color: #C4B5FD !important;
+            font-weight: 600 !important;
+        }
+
+        div[class*="st-key-oa_more_subjects"] button:hover {
+            background: #30264D !important;
+            border-color: #A78BFA !important;
+            color: #FFFFFF !important;
+        }
+        </style>
+    """, unsafe_allow_html=True)
+
     st.markdown("### 📚 Choose your subject")
     st.caption("Select a subject to personalise your exam workspace.")
 
@@ -1646,17 +1692,22 @@ if workspace == "🎓 O/A Level Mode":
     if st.session_state.get("oa_subject") not in subject_options:
         st.session_state["oa_subject"] = subject_options[0]
 
+    
     visible_subjects = (
         core_subjects + extra_subjects
         if st.session_state["show_more_subjects"]
         else core_subjects
     )
 
-    subject_columns = st.columns(4)
+    # --- HORIZONTAL SUBJECT PILLS ---
+    pill_count = len(visible_subjects) + 1
+    subject_columns = st.columns(pill_count)
 
     for index, subject_name in enumerate(visible_subjects):
-        with subject_columns[index % 4]:
-            is_selected = st.session_state["oa_subject"] == subject_name
+        with subject_columns[index]:
+            is_selected = (
+                st.session_state["oa_subject"] == subject_name
+            )
 
             if st.button(
                 f"{'✦ ' if is_selected else ''}{subject_name}",
@@ -1667,26 +1718,29 @@ if workspace == "🎓 O/A Level Mode":
                 st.session_state["oa_subject"] = subject_name
                 st.rerun()
 
-    if not st.session_state["show_more_subjects"]:
-        with subject_columns[3]:
+    with subject_columns[-1]:
+        if not st.session_state["show_more_subjects"]:
             if st.button(
-                "More Subjects ↓",
+                "More ↓",
                 key="oa_more_subjects",
                 use_container_width=True,
             ):
                 st.session_state["show_more_subjects"] = True
                 st.rerun()
-    else:
-        if st.button(
-            "Less Subjects ↑",
-            key="oa_more_subjects",
-        ):
-            st.session_state["show_more_subjects"] = False
-            st.rerun()
+        else:
+            if st.button(
+                "Less ↑",
+                key="oa_more_subjects",
+                use_container_width=True,
+            ):
+                st.session_state["show_more_subjects"] = False
+                st.rerun()
 
     subject = st.session_state["oa_subject"]
 
     st.divider()
+
+
 
 
 
