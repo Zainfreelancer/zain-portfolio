@@ -217,6 +217,32 @@ st.markdown("""
             margin-top: -14px;
             margin-bottom: 14px;
         }
+
+
+        /* --- HORIZONTAL SUBJECT PILLS --- */
+        div[data-testid="stRadio"] div[role="radiogroup"] {
+            display: flex;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            gap: 10px;
+            padding: 10px 2px 14px;
+            scrollbar-width: thin;
+        }
+
+        div[data-testid="stRadio"] div[role="radiogroup"] > label {
+            flex: 0 0 auto;
+            background: #1C1C2E;
+            border: 1px solid #26263A;
+            border-radius: 999px;
+            padding: 9px 16px;
+            transition: all 0.2s ease;
+        }
+
+        div[data-testid="stRadio"] div[role="radiogroup"] > label:hover {
+            border-color: #8B5CF6;
+            background: #292344;
+        }
+
     </style>
 """, unsafe_allow_html=True)
 
@@ -1303,7 +1329,40 @@ def save_oa_exam_history(tool, level, subject, topic, input_data, result):
 # ============================================================
 # WORKSPACE SELECTOR
 # ============================================================
-st.markdown("### Choose your workspace")
+st.markdown("""
+<div style="
+    padding: 22px 24px;
+    margin: 4px 0 16px 0;
+    border: 1px solid rgba(167,139,250,.22);
+    border-radius: 18px;
+    background: linear-gradient(
+        115deg,
+        rgba(88,75,150,.18),
+        rgba(35,55,95,.12)
+    );
+">
+    <div style="
+        font-size: 12px;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: #A78BFA;
+        font-weight: 600;
+    ">CRAFTGPT LEARNING</div>
+
+    <div style="
+        font-size: 26px;
+        font-weight: 700;
+        color: #E5E7EB;
+        margin-top: 6px;
+    ">Choose your workspace</div>
+
+    <div style="
+        font-size: 14px;
+        color: #A8AFBF;
+        margin-top: 5px;
+    ">Learn, practise and explore with the right tools for your goals.</div>
+</div>
+""", unsafe_allow_html=True)
 
 workspace = st.radio(
     "Workspace",
@@ -1316,82 +1375,110 @@ workspace = st.radio(
 if workspace == "🎓 O/A Level Mode":
 
 
-    st.title("🎓 O/A Level Mode")
-    st.caption("Your dedicated Cambridge exam preparation workspace.")
+    st.markdown("""
+<div style="
+    padding: 26px;
+    margin: 8px 0 20px 0;
+    border-radius: 20px;
+    border: 1px solid rgba(139, 125, 255, 0.25);
+    background:
+        radial-gradient(circle at 90% 10%, rgba(99,102,241,.22), transparent 38%),
+        linear-gradient(120deg, #17172B, #101827);
+">
+    <div style="
+        color: #A78BFA;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 1.6px;
+    ">CRAFTGPT • CAMBRIDGE LEARNING</div>
+
+    <div style="
+        color: #F1F0FF;
+        font-size: 30px;
+        font-weight: 750;
+        margin-top: 10px;
+    ">🎓 O/A Level Mode</div>
+
+    <div style="
+        color: #B8BED0;
+        font-size: 14px;
+        margin-top: 7px;
+        line-height: 1.6;
+    ">Your dedicated Cambridge exam preparation workspace.
+       Practise, revise and strengthen your understanding.</div>
+</div>
+""", unsafe_allow_html=True)
+
+    st.markdown("### 📚 Your learning workspace")
+
+    
+    exam_level = st.selectbox(
+        "Choose your level",
+        ["O-Level / IGCSE", "AS-Level", "A2-Level"],
+        key="oa_exam_level",
+    )
+
+    if exam_level == "O-Level / IGCSE":
+        subject_options = [
+            "Pakistan Studies",
+            "Islamiat",
+            "Global Citizenship",
+            "Biology",
+            "Chemistry",
+            "Physics",
+            "Computer Science",
+            "Business",
+            "Economics",
+            "Mathematics",
+            "English Language",
+        ]
+    else:
+        subject_options = [
+            "Biology",
+            "Chemistry",
+            "Physics",
+            "Computer Science",
+            "Mathematics",
+            "Economics",
+            "Business",
+            "English Language",
+        ]
+
+    if st.session_state.get("oa_subject") not in subject_options:
+        st.session_state["oa_subject"] = subject_options[0]
+
+    st.markdown("### 📚 Choose your subject")
+
+    subject = st.radio(
+        "Subject",
+        subject_options,
+        horizontal=True,
+        key="oa_subject",
+        label_visibility="collapsed",
+    )
 
     st.divider()
 
-    st.markdown("### 📚 Exam workspace")
 
-    level_col, subject_col = st.columns(2)
-
-    with level_col:
-        exam_level = st.selectbox(
-            "Choose your level",
-            ["O-Level / IGCSE", "AS-Level", "A2-Level"],
-            key="oa_exam_level",
-        )
-
-    with subject_col:
-        if exam_level == "O-Level / IGCSE":
-            subject_options = [
-                "Pakistan Studies",
-                "Islamiat",
-                "Global Citizenship",
-                "Biology",
-                "Chemistry",
-                "Physics",
-                "Computer Science",
-                "Business",
-                "Economics",
-                "Mathematics",
-                "English Language",
-            ]
-        else:
-            subject_options = [
-                "Biology",
-                "Chemistry",
-                "Physics",
-                "Computer Science",
-                "Mathematics",
-                "Economics",
-                "Business",
-                "English Language",
-            ]
-
-        if st.session_state.get("oa_subject") not in subject_options:
-            st.session_state["oa_subject"] = subject_options[0]
-
-        subject = st.selectbox(
-            "Choose your subject",
-            subject_options,
-            key="oa_subject",
-        )
-
-    st.divider()
-    st.markdown("### 🛠️ Choose your exam tool")
+    st.markdown("### 🛠️ Your exam toolkit")
+    st.caption("Choose a tool to start practising or revising.")
 
     exam_tool = st.radio(
         "Exam tool",
         [
-           
-        "📝 Marking Scheme Grader",
-        "🎯 Topical Questions",
-        "⚡ 5-Min Cheat Sheet",
-        "📚 My Exam History",
-    ],
-        
+            "📝 Marking Scheme Grader",
+            "🎯 Topical Questions",
+            "⚡ 5-Min Cheat Sheet",
+            "📚 My Exam History",
+        ],
         horizontal=True,
         key="oa_exam_tool",
+        label_visibility="collapsed",
     )
-
-    
-
 
     st.divider()
 
     if exam_tool == "📚 My Exam History":
-
         st.markdown("### 📚 My Exam History")
         st.caption("Your previously generated exam resources.")
 
