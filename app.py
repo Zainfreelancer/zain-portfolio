@@ -1425,16 +1425,51 @@ if workspace == "🎓 O/A Level Mode":
     
 
     
+    
     st.markdown("### 📚 Choose your subject")
     st.caption("Select a subject to personalise your exam workspace.")
 
-    # Keep the selected subject valid when the level changes
+    if exam_level == "O-Level / IGCSE":
+        core_subjects = [
+            "Physics",
+            "Chemistry",
+            "Biology",
+            "Mathematics",
+            "Computer Science",
+            "Pakistan Studies",
+            "Islamiat",
+        ]
+    else:
+        core_subjects = [
+            "Physics",
+            "Chemistry",
+            "Biology",
+            "Mathematics",
+            "Computer Science",
+            "Economics",
+            "Business",
+        ]
+
+    extra_subjects = [
+        name for name in subject_options
+        if name not in core_subjects
+    ]
+
+    if "show_more_subjects" not in st.session_state:
+        st.session_state["show_more_subjects"] = False
+
     if st.session_state.get("oa_subject") not in subject_options:
         st.session_state["oa_subject"] = subject_options[0]
 
+    visible_subjects = (
+        core_subjects + extra_subjects
+        if st.session_state["show_more_subjects"]
+        else core_subjects
+    )
+
     subject_columns = st.columns(4)
 
-    for index, subject_name in enumerate(subject_options):
+    for index, subject_name in enumerate(visible_subjects):
         with subject_columns[index % 4]:
             is_selected = st.session_state["oa_subject"] == subject_name
 
@@ -1447,8 +1482,27 @@ if workspace == "🎓 O/A Level Mode":
                 st.session_state["oa_subject"] = subject_name
                 st.rerun()
 
+    if not st.session_state["show_more_subjects"]:
+        with subject_columns[3]:
+            if st.button(
+                "More Subjects ↓",
+                key="oa_more_subjects",
+                use_container_width=True,
+            ):
+                st.session_state["show_more_subjects"] = True
+                st.rerun()
+    else:
+        if st.button(
+            "Less Subjects ↑",
+            key="oa_more_subjects",
+        ):
+            st.session_state["show_more_subjects"] = False
+            st.rerun()
+
     subject = st.session_state["oa_subject"]
+
     st.divider()
+
 
 
     
