@@ -2306,10 +2306,19 @@ elif workspace == "🔭 Astronomy":
     st.markdown("### 🪐 Planet Explorer")
 
     selected_planet = st.selectbox(
-        "Choose a planet",
-        ["Mercury", "Venus", "Mars", "Jupiter", "Saturn"],
-        key="astro_planet",
-    )
+    "Choose a planet",
+    [
+        "Mercury",
+        "Venus",
+        "Earth",
+        "Mars",
+        "Jupiter",
+        "Saturn",
+        "Uranus",
+        "Neptune",
+    ],
+    key="astro_planet",
+)
 
     if st.button("Calculate rise & set", key="astro_planet_lookup"):
         with st.spinner("Calculating planet information..."):
