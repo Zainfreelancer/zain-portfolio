@@ -573,17 +573,24 @@ def load_sessions():
         return []
 
 def save_message(sid, role, content, image_base64=None):
-    if is_guest or not user_id or not sid: return
+    if is_guest or not user_id or not sid:
+        return
+
     try:
         payload = {
-            "session_id": sid, "user_id": user_id, "role": role, "content": content
+            "session_id": sid,
+            "user_id": user_id,
+            "role": role,
+            "content": content
         }
+
         if image_base64:
             payload["image_base64"] = image_base64
-            
+
         supabase.table("chat_messages").insert(payload).execute()
-    except Exception:
-        pass
+
+    except Exception as e:
+        st.error(f"Message saving failed: {e}")
 
 def update_session_title(sid, new_title):
     if is_guest or not user_id or not sid: return
