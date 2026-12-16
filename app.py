@@ -1171,9 +1171,12 @@ def build_system_prompt():
     )
 
 def build_agent(model_id, provider):
-    attempts = [(provider, model_id)] + [x for x in FALLBACK_CHAIN if x != (provider, model_id)]
+    attempts = [(provider, model_id)] + [
+        x for x in FALLBACK_CHAIN if x != (provider, model_id)
+    ]
     last_err = None
-        for prov, mid in attempts:
+
+    for prov, mid in attempts:
         try:
             model = _make_model(prov, mid)
             agent = create_react_agent(
@@ -1182,9 +1185,12 @@ def build_agent(model_id, provider):
                 checkpointer=checkpointer,
                 prompt=build_system_prompt(),
             )
+
             if (prov, mid) != (provider, model_id):
                 st.info(f"Fallback in use: **{mid}** ({prov})")
+
             return agent
+
         except Exception as e:
             last_err = e
             continue
