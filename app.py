@@ -1132,7 +1132,7 @@ FALLBACK_CHAIN = [
 model_mapping = {
     "⚡ Instant & Smart (Groq)":    {"id": "openai/gpt-oss-120b",              "provider": "groq"},
     "💨 Fastest Replies (Groq)":    {"id": "openai/gpt-oss-20b",                 "provider": "groq"},
-    "🖼️ Vision & Analysis (Qwen)":  {"id": "qwen/qwen3.8-27b:free",             "provider": "openrouter"},
+    "🖼️ Vision & Analysis (NVIDIA)": {"id": "nvidia/nemotron-3.5-super-vl:free", "provider": "openrouter"},
     "💻 Best for Coding (North)":   {"id": "cohere/north-mini-code:free",         "provider": "openrouter"},
 }
 
@@ -1173,7 +1173,7 @@ def build_system_prompt():
 def build_agent(model_id, provider):
     attempts = [(provider, model_id)] + [x for x in FALLBACK_CHAIN if x != (provider, model_id)]
     last_err = None
-    for prov, mid in attempts:
+        for prov, mid in attempts:
         try:
             model = _make_model(prov, mid)
             agent = create_react_agent(
@@ -1188,7 +1188,8 @@ def build_agent(model_id, provider):
         except Exception as e:
             last_err = e
             continue
-        raise RuntimeError(f"All models failed. Last error: {last_err}")
+
+    raise RuntimeError(f"All models failed. Last error: {last_err}")
 
 
 # --- WORKSPACE STATE ---
@@ -2758,7 +2759,7 @@ if input_text:
                 st.stop()
             handler = StreamlitLanggraphHandler(container=st.container(),
                 expand_new_thoughts=True, show_tool_calls=True, show_tool_results=True)
-            vision_models = ["qwen/qwen3.8-27b:free"]
+            vision_models = ["nvidia/nemotron-3.5-super-vl:free"]
             if img_base64 and selected_model_id not in vision_models:
                 st.warning("This model is text-only. Switch to Qwen to analyze images.")
             try:
