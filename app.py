@@ -2760,10 +2760,16 @@ if "suggested_prompt" in st.session_state:
     input_text = st.session_state.suggested_prompt
     del st.session_state.suggested_prompt
 
+
 if input_text:
     prompt = input_text
+
     if is_guest:
-        st.session_state.guest_messages.append({"role": "user", "content": prompt, "image": img_base64})
+        st.session_state.guest_messages.append({
+            "role": "user",
+            "content": prompt,
+            "image": img_base64
+        })
     elif st.session_state.active_session_id:
         save_message(st.session_state.active_session_id, "user", prompt, img_base64)
 
@@ -2772,23 +2778,31 @@ if input_text:
             new_title = generate_session_title(prompt)
             update_session_title(st.session_state.active_session_id, new_title)
 
-        with st.chat_message("user", avatar="👤"):
+    with st.chat_message("user", avatar="👤"):
         if image_preview is not None:
             st.image(image_preview, width=260)
         st.write(prompt)
+
     with st.chat_message("assistant", avatar=SPARKLE_AVATAR):
         if not (GROQ_KEY or OPENROUTER_KEY):
             st.error("No API key configured. Add GROQ_API_KEY or OPENROUTER_API_KEY to secrets.")
         else:
             provider = model_mapping[selected_model_name]["provider"]
+
             try:
                 agent = build_agent(selected_model_id, provider)
             except Exception as e:
                 st.error(f"Could not initialize agent: {e}")
                 st.stop()
-            handler = StreamlitLanggraphHandler(container=st.container(),
-                expand_new_thoughts=True, show_tool_calls=True, show_tool_results=True)
-                        vision_models = ["nvidia/nemotron-3.5-super-vl:free"]
+
+            handler = StreamlitLanggraphHandler(
+                container=st.container(),
+                expand_new_thoughts=True,
+                show_tool_calls=True,
+                show_tool_results=True
+            )
+
+            vision_models = ["nvidia/nemotron-3.5-super-vl:free"]
 
             if img_base64 and selected_model_id not in vision_models:
                 st.warning(
@@ -2796,12 +2810,21 @@ if input_text:
                     "to analyze uploaded images."
                 )
                 st.stop()
+
             try:
                 if img_base64:
-                    user_message = {"role": "user", "content": [
-                        {"type": "text", "text": prompt},
-                        {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{img_base64}"}}
-                    ]}
+                    user_message = {
+                        "role": "user",
+                        "content": [
+                            {"type": "text", "text": prompt},
+                            {
+                                "type": "image_url",
+                                "image_url": {
+                                    "url": f"data:image/jpeg;base64,{img_base64}"
+                                }
+                            }
+                        ]
+                    }
                 else:
                     user_message = {"role": "user", "content": prompt}
 
@@ -2810,16 +2833,27 @@ if input_text:
                 else:
                     thread_key = f"{user_id}-{st.session_state.active_session_id}"
 
-                response = handler.invoke(agent=agent, input={"messages": [user_message]},
-                    config={"configurable": {"thread_id": thread_key}})
+                response = handler.invoke(
+                    agent=agent,
+                    input={"messages": [user_message]},
+                    config={"configurable": {"thread_id": thread_key}}
+                )
+
                 st.write(response)
 
                 if is_guest:
-                    st.session_state.guest_messages.append({"role": "assistant", "content": response})
+                    st.session_state.guest_messages.append({
+                        "role": "assistant",
+                        "content": response
+                    })
                 elif st.session_state.active_session_id:
-                    save_message(st.session_state.active_session_id, "assistant", response)
+                    save_message(
+                        st.session_state.active_session_id,
+                        "assistant",
+                        response
+                    )
 
-                
                 st.rerun()
+
             except Exception as exc:
                 st.error(f"Agent error: {exc}")
