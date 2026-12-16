@@ -1327,12 +1327,7 @@ with st.sidebar:
     )
     selected_model_id = model_mapping[selected_model_name]["id"]
 
-    st.markdown("<div class='sb-label'>Attach Image</div>", unsafe_allow_html=True)
-    uploaded_file = st.file_uploader(
-        "Upload", type=["jpg", "jpeg", "png"],
-        key=f"homework_file_{st.session_state.uploader_key}",
-        label_visibility="collapsed",
-    )
+    
     
     st.markdown("<div class='sb-divider'></div>", unsafe_allow_html=True)
 
@@ -2698,11 +2693,7 @@ elif st.session_state.active_session_id:
                 st.download_button("Download", data=msg["content"], file_name="solution.md",
                     mime="text/markdown", key=f"dl_{msg['id']}")
 
-# --- IMAGE PROCESSING ---
-img_base64 = None
-if uploaded_file:
-    image = Image.open(uploaded_file); st.image(image, use_container_width=True)
-    buf = io.BytesIO(); image.save(buf, format="JPEG"); img_base64 = base64.b64encode(buf.getvalue()).decode()
+
 
 # --- DIRECT IMAGE GENERATION (BYPASSES AGENT) ---
 if "direct_image_prompt" in st.session_state:
@@ -2721,8 +2712,38 @@ if "direct_image_prompt" in st.session_state:
         save_message(st.session_state.active_session_id, "assistant", f"[Generated Image: {img_prompt}]")
 
 
+
 # --- AGENT CHAT ---
-input_text = st.chat_input("Ask CraftGPT...")
+chat_submission = st.chat_input(
+    "Ask CraftGPT...",
+    accept_file=True,
+    file_type=["jpg", "jpeg", "png"],
+    max_upload_size=20,
+    key="craftgpt_chat_input",
+)
+
+input_text = chat_submission.text if chat_submission else ""
+uploaded_image = (
+    chat_submission.files[0]
+    if chat_submission and chat_submission.files
+    else None
+)
+
+# --- IMAGE PROCESSING ---
+img_base64 = None
+image_preview = None
+
+if uploaded_image:
+    image = Image.open(uploaded_image).convert("RGB")
+    image_preview = image.copy()
+
+    buf = io.BytesIO()
+    image.save(buf, format="JPEG", quality=90)
+    img_base64 = base64.b64encode(buf.getvalue()).decode()
+
+if uploaded_image and not input_text.strip():
+    input_text = "Please analyze the attached image."
+
 
 # Intercept long pastes (e.g., if it's over 3000 characters)
 if input_text and len(input_text) > 3000:
@@ -2751,7 +2772,9 @@ if input_text:
             new_title = generate_session_title(prompt)
             update_session_title(st.session_state.active_session_id, new_title)
 
-    with st.chat_message("user", avatar="👤"):
+        with st.chat_message("user", avatar="👤"):
+        if image_preview is not None:
+            st.image(image_preview, width=260)
         st.write(prompt)
     with st.chat_message("assistant", avatar=SPARKLE_AVATAR):
         if not (GROQ_KEY or OPENROUTER_KEY):
@@ -2765,9 +2788,14 @@ if input_text:
                 st.stop()
             handler = StreamlitLanggraphHandler(container=st.container(),
                 expand_new_thoughts=True, show_tool_calls=True, show_tool_results=True)
-            vision_models = ["nvidia/nemotron-3.5-super-vl:free"]
+                        vision_models = ["nvidia/nemotron-3.5-super-vl:free"]
+
             if img_base64 and selected_model_id not in vision_models:
-                st.warning("This model is text-only. Switch to Qwen to analyze images.")
+                st.warning(
+                    "Please select NVIDIA Vision & Analysis "
+                    "to analyze uploaded images."
+                )
+                st.stop()
             try:
                 if img_base64:
                     user_message = {"role": "user", "content": [
@@ -2791,7 +2819,7 @@ if input_text:
                 elif st.session_state.active_session_id:
                     save_message(st.session_state.active_session_id, "assistant", response)
 
-                if img_base64: st.session_state.uploader_key += 1
+                
                 st.rerun()
             except Exception as exc:
                 st.error(f"Agent error: {exc}")
