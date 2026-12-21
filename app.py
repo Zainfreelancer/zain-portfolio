@@ -2933,6 +2933,59 @@ def render_response_actions(content, key):
         scrolling=False
     )
 
+    def render_copy_only(content, key):
+    encoded = base64.b64encode(
+        str(content).encode("utf-8")
+    ).decode("ascii")
+
+    button_id = base64.urlsafe_b64encode(
+        str(key).encode("utf-8")
+    ).decode("ascii").rstrip("=")
+
+    st.components.v1.html(
+        f"""
+        <button id="copy_{button_id}"
+            title="Copy"
+            style="
+                background:transparent;
+                border:none;
+                padding:5px;
+                color:#9CA3AF;
+                cursor:pointer;
+            ">
+            <svg width="17" height="17" viewBox="0 0 24 24"
+                fill="none" stroke="currentColor"
+                stroke-width="1.8" stroke-linecap="round"
+                stroke-linejoin="round">
+                <rect x="8" y="8" width="13" height="13" rx="2"/>
+                <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>
+            </svg>
+        </button>
+
+        <script>
+        const encoded = "{encoded}";
+        const btn = document.getElementById("copy_{button_id}");
+
+        btn.onclick = async function() {{
+            const bytes = Uint8Array.from(
+                atob(encoded), c => c.charCodeAt(0)
+            );
+            const content = new TextDecoder().decode(bytes);
+
+            try {{
+                await navigator.clipboard.writeText(content);
+                btn.innerHTML = "✓";
+                btn.style.color = "#22C55E";
+            }} catch (err) {{
+                btn.innerHTML = "Copy failed";
+            }}
+        }};
+        </script>
+        """,
+        height=36,
+        scrolling=False
+    )
+
 
 # --- RENDER CHAT HISTORY ---
 if is_guest:
@@ -2946,7 +2999,7 @@ if is_guest:
             if msg["role"] == "assistant":
                 render_response_actions(msg["content"], f"guest_{i}")
             elif msg["role"] == "user":
-                render_response_actions(msg["content"], f"guest_user_{i}")
+                render_copy_only(msg["content"], f"guest_user_{i}")
 
 elif st.session_state.active_session_id:
     for msg in load_messages(st.session_state.active_session_id):
@@ -2959,7 +3012,7 @@ elif st.session_state.active_session_id:
             if msg["role"] == "assistant":
                 render_response_actions(msg["content"], f"user_{msg['id']}")
             elif msg["role"] == "user":
-                render_response_actions(msg["content"], f"user_message_{msg['id']}")
+                render_copy_only(msg["content"], f"user_message_{msg['id']}")
                 
 
 
