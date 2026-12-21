@@ -10,7 +10,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 
 import streamlit as st
-from streamlit_cookies_controller import CookieController
+
 
 from PIL import Image
 import requests
@@ -37,7 +37,7 @@ st.set_page_config(
     page_icon="logo.svg",
     layout="centered"
 )
-cookie_controller = CookieController()
+
 # --- SHARE CONFIG ---
 SHARE_BASE_URL = "https://craftgpt-agent.streamlit.app"
 
