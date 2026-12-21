@@ -1837,8 +1837,8 @@ if workspace == "🎓 O/A Level Mode":
     visible_subjects = (
         core_subjects + extra_subjects
         if st.session_state["show_more_subjects"]
-        else core_subjects
-    )
+        else:
+            visible_subjects = core_subjects
 
     # --- HORIZONTAL SUBJECT PILLS ---
     pill_count = len(visible_subjects) + 1
@@ -2810,6 +2810,54 @@ if st.session_state.show_share_modal:
     st.session_state.show_share_modal = False
     share_modal()
 
+
+def render_copy_button(content):
+    encoded = base64.b64encode(
+        str(content).encode("utf-8")
+    ).decode("ascii")
+
+    st.components.v1.html(
+        f"""
+        <button id="copyBtn" style="
+            background:#1f1f1f;
+            color:#E3E3E3;
+            border:1px solid #444;
+            border-radius:8px;
+            padding:8px 14px;
+            cursor:pointer;
+            width:100%;
+            font-size:13px;">
+            📋 Copy
+        </button>
+
+        <script>
+        const encoded = "{encoded}";
+
+        document.getElementById("copyBtn").onclick = async function() {{
+            const bytes = Uint8Array.from(
+                atob(encoded), c => c.charCodeAt(0)
+            );
+            const content = new TextDecoder().decode(bytes);
+
+            try {{
+                await navigator.clipboard.writeText(content);
+                this.innerText = "✓ Copied!";
+            }} catch (err) {{
+                const area = document.createElement("textarea");
+                area.value = content;
+                document.body.appendChild(area);
+                area.select();
+                const success = document.execCommand("copy");
+                area.remove();
+                this.innerText = success ? "✓ Copied!" : "Copy failed";
+            }}
+        }};
+        </script>
+        """,
+        height=45,
+        scrolling=False
+    )
+
 # --- RENDER CHAT HISTORY ---
 if is_guest:
     for i, msg in enumerate(st.session_state.guest_messages):
@@ -2819,8 +2867,19 @@ if is_guest:
                 st.markdown(f'<img src="data:image/jpeg;base64,{msg["image"]}" style="max-width: 300px; border-radius: 10px; margin-bottom: 10px;">', unsafe_allow_html=True)
             st.write(msg["content"])
             if msg["role"] == "assistant":
-                st.download_button("Download", data=msg["content"], file_name="solution.md",
-                    mime="text/markdown", key=f"dl_guest_{i}")
+                c1, c2 = st.columns(2)
+
+                with c1:
+                    st.download_button(
+                        "⬇️ Download",
+                        data=msg["content"],
+                        file_name="solution.md",
+                        mime="text/markdown",
+                        key=f"dl_guest_{i}"
+                    )
+
+                with c2:
+                    render_copy_button(msg["content"])
 elif st.session_state.active_session_id:
     for msg in load_messages(st.session_state.active_session_id):
         avatar = SPARKLE_AVATAR if msg["role"] == "assistant" else "👤"
@@ -2829,8 +2888,20 @@ elif st.session_state.active_session_id:
                 st.markdown(f'<img src="data:image/jpeg;base64,{msg["image_base64"]}" style="max-width: 300px; border-radius: 10px; margin-bottom: 10px;">', unsafe_allow_html=True)
             st.write(msg["content"])
             if msg["role"] == "assistant":
-                st.download_button("Download", data=msg["content"], file_name="solution.md",
-                    mime="text/markdown", key=f"dl_{msg['id']}")
+                c1, c2 = st.columns(2)
+
+                with c1:
+                    st.download_button(
+                        "⬇️ Download",
+                        data=msg["content"],
+                        file_name="solution.md",
+                        mime="text/markdown",
+                        key=f"dl_{msg['id']}"
+                    )
+
+                with c2:
+                    render_copy_button(msg["content"])
+                
 
 
 
