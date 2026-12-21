@@ -2928,15 +2928,16 @@ def render_response_actions(content, key):
                 setTimeout(() => URL.revokeObjectURL(url), 1000);
             }};
         </script>
-        """,
-        height=36,
-        scrolling=False
-    )
+                """,
+                height=36,
+                scrolling=False
+            )
 
-    def render_copy_only(content, key):
-        encoded = base64.b64encode(
-            str(content).encode("utf-8")
-        ).decode("ascii")
+
+def render_copy_only(content, key):
+    encoded = base64.b64encode(
+        str(content).encode("utf-8")
+    ).decode("ascii")
 
     button_id = base64.urlsafe_b64encode(
         str(key).encode("utf-8")
