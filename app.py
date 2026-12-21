@@ -2811,52 +2811,114 @@ if st.session_state.show_share_modal:
     share_modal()
 
 
-def render_copy_button(content):
+
+def render_response_actions(content, key):
     encoded = base64.b64encode(
         str(content).encode("utf-8")
     ).decode("ascii")
 
+    button_id = base64.urlsafe_b64encode(
+        str(key).encode("utf-8")
+    ).decode("ascii").rstrip("=")
+
     st.components.v1.html(
         f"""
-        <button id="copyBtn" style="
-            background:#1f1f1f;
-            color:#E3E3E3;
-            border:1px solid #444;
-            border-radius:8px;
-            padding:8px 14px;
-            cursor:pointer;
-            width:100%;
-            font-size:13px;">
-            📋 Copy
-        </button>
+        <div style="
+            display:flex;
+            align-items:center;
+            gap:12px;
+            height:32px;
+            margin:0;
+            padding:0;
+        ">
+            <button id="copy_{button_id}"
+                title="Copy"
+                aria-label="Copy"
+                style="
+                    background:transparent;
+                    border:none;
+                    padding:5px;
+                    color:#9CA3AF;
+                    cursor:pointer;
+                    display:flex;
+                    align-items:center;
+                ">
+                <svg width="17" height="17" viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor"
+                    stroke-width="1.8" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <rect x="8" y="8" width="13" height="13" rx="2"/>
+                    <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>
+                </svg>
+            </button>
+
+            <button id="download_{button_id}"
+                title="Download"
+                aria-label="Download"
+                style="
+                    background:transparent;
+                    border:none;
+                    padding:5px;
+                    color:#9CA3AF;
+                    cursor:pointer;
+                    display:flex;
+                    align-items:center;
+                ">
+                <svg width="17" height="17" viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor"
+                    stroke-width="1.8" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <path d="m7 10 5 5 5-5"/>
+                    <path d="M12 15V3"/>
+                </svg>
+            </button>
+        </div>
 
         <script>
         const encoded = "{encoded}";
 
-        document.getElementById("copyBtn").onclick = async function() {{
+        function getContent() {{
             const bytes = Uint8Array.from(
                 atob(encoded), c => c.charCodeAt(0)
             );
-            const content = new TextDecoder().decode(bytes);
+            return new TextDecoder().decode(bytes);
+        }}
 
-            try {{
-                await navigator.clipboard.writeText(content);
-                this.innerText = "✓ Copied!";
-            }} catch (err) {{
-                const area = document.createElement("textarea");
-                area.value = content;
-                document.body.appendChild(area);
-                area.select();
-                const success = document.execCommand("copy");
-                area.remove();
-                this.innerText = success ? "✓ Copied!" : "Copy failed";
-            }}
-        }};
+        document.getElementById("copy_{button_id}")
+            .onclick = async function() {{
+                const content = getContent();
+                try {{
+                    await navigator.clipboard.writeText(content);
+                }} catch (err) {{
+                    const area = document.createElement("textarea");
+                    area.value = content;
+                    document.body.appendChild(area);
+                    area.select();
+                    document.execCommand("copy");
+                    area.remove();
+                }}
+            }};
+
+        document.getElementById("download_{button_id}")
+            .onclick = function() {{
+                const blob = new Blob(
+                    [getContent()],
+                    {{type:"text/markdown;charset=utf-8"}}
+                );
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = "solution.md";
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+            }};
         </script>
         """,
-        height=45,
+        height=36,
         scrolling=False
     )
+
 
 # --- RENDER CHAT HISTORY ---
 if is_guest:
@@ -2867,19 +2929,7 @@ if is_guest:
                 st.markdown(f'<img src="data:image/jpeg;base64,{msg["image"]}" style="max-width: 300px; border-radius: 10px; margin-bottom: 10px;">', unsafe_allow_html=True)
             st.write(msg["content"])
             if msg["role"] == "assistant":
-                c1, c2 = st.columns(2)
-
-                with c1:
-                    st.download_button(
-                        "⬇️ Download",
-                        data=msg["content"],
-                        file_name="solution.md",
-                        mime="text/markdown",
-                        key=f"dl_guest_{i}"
-                    )
-
-                with c2:
-                    render_copy_button(msg["content"])
+                render_response_actions(msg["content"], f"guest_{i}")
 elif st.session_state.active_session_id:
     for msg in load_messages(st.session_state.active_session_id):
         avatar = SPARKLE_AVATAR if msg["role"] == "assistant" else "👤"
@@ -2888,19 +2938,7 @@ elif st.session_state.active_session_id:
                 st.markdown(f'<img src="data:image/jpeg;base64,{msg["image_base64"]}" style="max-width: 300px; border-radius: 10px; margin-bottom: 10px;">', unsafe_allow_html=True)
             st.write(msg["content"])
             if msg["role"] == "assistant":
-                c1, c2 = st.columns(2)
-
-                with c1:
-                    st.download_button(
-                        "⬇️ Download",
-                        data=msg["content"],
-                        file_name="solution.md",
-                        mime="text/markdown",
-                        key=f"dl_{msg['id']}"
-                    )
-
-                with c2:
-                    render_copy_button(msg["content"])
+                render_response_actions(msg["content"], f"user_{msg['id']}")
                 
 
 
