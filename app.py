@@ -2814,6 +2814,7 @@ if st.session_state.show_share_modal:
 
 
 
+
 def render_response_actions(content, key):
     encoded = base64.b64encode(
         str(content).encode("utf-8")
@@ -2823,117 +2824,130 @@ def render_response_actions(content, key):
         str(key).encode("utf-8")
     ).decode("ascii").rstrip("=")
 
-    st.components.v1.html(
-        f"""
-        <div style="
-            display:flex;
-            align-items:center;
-            gap:12px;
-            height:32px;
-            margin:0;
-            padding:0;
-        ">
-            <button id="copy_{button_id}"
-                title="Copy"
-                aria-label="Copy"
-                style="
-                    background:transparent;
-                    border:none;
-                    padding:5px;
-                    color:#9CA3AF;
-                    cursor:pointer;
-                    display:flex;
-                    align-items:center;
-                ">
-                <svg width="17" height="17" viewBox="0 0 24 24"
-                    fill="none" stroke="currentColor"
-                    stroke-width="1.8" stroke-linecap="round"
-                    stroke-linejoin="round">
-                    <rect x="8" y="8" width="13" height="13" rx="2"/>
-                    <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>
-                </svg>
-            </button>
+    feedback = st.session_state.message_feedback.get(key)
 
-            <button id="download_{button_id}"
-                title="Download"
-                aria-label="Download"
-                style="
-                    background:transparent;
-                    border:none;
-                    padding:5px;
-                    color:#9CA3AF;
-                    cursor:pointer;
-                    display:flex;
-                    align-items:center;
-                ">
-                <svg width="17" height="17" viewBox="0 0 24 24"
-                    fill="none" stroke="currentColor"
-                    stroke-width="1.8" stroke-linecap="round"
-                    stroke-linejoin="round">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                    <path d="m7 10 5 5 5-5"/>
-                    <path d="M12 15V3"/>
-                </svg>
-            </button>
-        </div>
+    col_copy_download, col_like, col_dislike, col_space = st.columns(
+        [0.22, 0.07, 0.07, 0.64],
+        gap="small",
+    )
 
-        <script>
-        const encoded = "{encoded}";
+    with col_copy_download:
+        st.components.v1.html(
+            f"""
+            <div style="
+                display:flex;
+                align-items:center;
+                gap:12px;
+                height:36px;
+                margin:0;
+                padding:0;
+            ">
+                <button id="copy_{button_id}"
+                    title="Copy"
+                    style="background:transparent;border:none;padding:5px;
+                    color:#9CA3AF;cursor:pointer;">
+                    <svg width="17" height="17" viewBox="0 0 24 24"
+                        fill="none" stroke="currentColor"
+                        stroke-width="1.8" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <rect x="8" y="8" width="13" height="13" rx="2"/>
+                        <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>
+                    </svg>
+                </button>
 
-        function getContent() {{
-            const bytes = Uint8Array.from(
-                atob(encoded), c => c.charCodeAt(0)
-            );
-            return new TextDecoder().decode(bytes);
-        }}
+                <button id="download_{button_id}"
+                    title="Download"
+                    style="background:transparent;border:none;padding:5px;
+                    color:#9CA3AF;cursor:pointer;">
+                    <svg width="17" height="17" viewBox="0 0 24 24"
+                        fill="none" stroke="currentColor"
+                        stroke-width="1.8" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <path d="m7 10 5 5 5-5"/>
+                        <path d="M12 15V3"/>
+                    </svg>
+                </button>
+            </div>
 
-                document.getElementById("copy_{button_id}")
-            .onclick = async function() {{
-                const originalIcon = this.innerHTML;
-                const content = getContent();
-                let success = false;
+            <script>
+            const encoded = "{encoded}";
 
-                try {{
-                    await navigator.clipboard.writeText(content);
-                    success = true;
-                }} catch (err) {{
-                    const area = document.createElement("textarea");
-                    area.value = content;
-                    document.body.appendChild(area);
-                    area.select();
-                    success = document.execCommand("copy");
-                    area.remove();
-                }}
-
-                if (success) {{
-                    this.innerHTML = "✓";
-                    this.style.color = "#22C55E";
-
-                    setTimeout(() => {{
-                        this.innerHTML = originalIcon;
-                        this.style.color = "#9CA3AF";
-                    }}, 1200);
-                }}
-            }};
-
-        document.getElementById("download_{button_id}")
-            .onclick = function() {{
-                const blob = new Blob(
-                    [getContent()],
-                    {{type:"text/markdown;charset=utf-8"}}
+            function getContent() {{
+                const bytes = Uint8Array.from(
+                    atob(encoded), c => c.charCodeAt(0)
                 );
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement("a");
-                a.href = url;
-                a.download = "solution.md";
-                a.click();
-                setTimeout(() => URL.revokeObjectURL(url), 1000);
-            }};
-        </script>
-                """,
-                height=36,
-                scrolling=False
+                return new TextDecoder().decode(bytes);
+            }}
+
+            document.getElementById("copy_{button_id}")
+                .onclick = async function() {{
+                    const originalIcon = this.innerHTML;
+                    const content = getContent();
+                    let success = false;
+
+                    try {{
+                        await navigator.clipboard.writeText(content);
+                        success = true;
+                    }} catch (err) {{
+                        const area = document.createElement("textarea");
+                        area.value = content;
+                        document.body.appendChild(area);
+                        area.select();
+                        success = document.execCommand("copy");
+                        area.remove();
+                    }}
+
+                    if (success) {{
+                        this.innerHTML = "✓";
+                        this.style.color = "#22C55E";
+                        setTimeout(() => {{
+                            this.innerHTML = originalIcon;
+                            this.style.color = "#9CA3AF";
+                        }}, 1200);
+                    }}
+                }};
+
+            document.getElementById("download_{button_id}")
+                .onclick = function() {{
+                    const blob = new Blob(
+                        [getContent()],
+                        {{type:"text/markdown;charset=utf-8"}}
+                    );
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = "solution.md";
+                    a.click();
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+                }};
+            </script>
+            """,
+            height=36,
+            scrolling=False,
+        )
+
+    with col_like:
+        if st.button(
+            "👍" if feedback != "like" else "👍 ✓",
+            key=f"like_{button_id}",
+            help="Like response",
+        ):
+            st.session_state.message_feedback[key] = (
+                None if feedback == "like" else "like"
             )
+            st.rerun()
+
+    with col_dislike:
+        if st.button(
+            "👎" if feedback != "dislike" else "👎 ✓",
+            key=f"dislike_{button_id}",
+            help="Dislike response",
+        ):
+            st.session_state.message_feedback[key] = (
+                None if feedback == "dislike" else "dislike"
+            )
+            st.rerun()
 
 
 def render_copy_only(content, key):
@@ -2989,32 +3003,7 @@ def render_copy_only(content, key):
         scrolling=False
     )
 
-def render_feedback_buttons(key):
-    feedback = st.session_state.message_feedback.get(key)
 
-    col1, col2, col3 = st.columns([0.07, 0.07, 0.86])
-
-    with col1:
-        if st.button(
-            "👍" if feedback != "like" else "👍 ✓",
-            key=f"like_{key}",
-            help="Like this response"
-        ):
-            st.session_state.message_feedback[key] = (
-                None if feedback == "like" else "like"
-            )
-            st.rerun()
-
-    with col2:
-        if st.button(
-            "👎" if feedback != "dislike" else "👎 ✓",
-            key=f"dislike_{key}",
-            help="Dislike this response"
-        ):
-            st.session_state.message_feedback[key] = (
-                None if feedback == "dislike" else "dislike"
-            )
-            st.rerun()
 
 
 # --- RENDER CHAT HISTORY ---
@@ -3028,7 +3017,7 @@ if is_guest:
 
             if msg["role"] == "assistant":
                 render_response_actions(msg["content"], f"guest_{i}")
-                render_feedback_buttons(f"guest_{i}")
+                
             elif msg["role"] == "user":
                 render_copy_only(msg["content"], f"guest_user_{i}")
 
@@ -3042,7 +3031,7 @@ elif st.session_state.active_session_id:
 
             if msg["role"] == "assistant":
                 render_response_actions(msg["content"], f"user_{msg['id']}")
-                render_feedback_buttons(f"user_{msg['id']}")
+                
             elif msg["role"] == "user":
                 render_copy_only(msg["content"], f"user_message_{msg['id']}")
                 
