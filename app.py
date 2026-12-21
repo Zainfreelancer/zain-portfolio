@@ -9,23 +9,6 @@ import hashlib
 import secrets
 from datetime import datetime, timedelta, timezone
 
-
-
-    
-
-    
-        token_hash = hash_session_token(token)
-
-        exam_history_supabase.table("auth_sessions") \
-            .delete() \
-            .eq("token_hash", token_hash).execute()
-
-        return True
-
-    except Exception as e:
-        print(f"Auth session revocation failed: {e}")
-        return False
-
 import streamlit as st
 
 from PIL import Image
