@@ -1837,8 +1837,8 @@ if workspace == "🎓 O/A Level Mode":
     visible_subjects = (
         core_subjects + extra_subjects
         if st.session_state["show_more_subjects"]
-        else:
-            visible_subjects = core_subjects
+        else core_subjects
+    )
 
     # --- HORIZONTAL SUBJECT PILLS ---
     pill_count = len(visible_subjects) + 1
