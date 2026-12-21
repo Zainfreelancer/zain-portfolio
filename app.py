@@ -2824,130 +2824,125 @@ def render_response_actions(content, key):
         str(key).encode("utf-8")
     ).decode("ascii").rstrip("=")
 
-    feedback = st.session_state.message_feedback.get(key)
+    st.components.v1.html(
+        f"""
+        <div style="
+            display:flex;
+            align-items:center;
+            gap:12px;
+            height:36px;
+            margin:0;
+            padding:0;
+        ">
+            <button id="copy_{button_id}" title="Copy" style="
+                background:transparent;border:none;padding:5px;
+                color:#9CA3AF;cursor:pointer;display:flex;
+                align-items:center;">
+                <svg width="17" height="17" viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor" stroke-width="1.8"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="8" y="8" width="13" height="13" rx="2"/>
+                    <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>
+                </svg>
+            </button>
 
-    col_copy_download, col_like, col_dislike, col_space = st.columns(
-        [0.22, 0.07, 0.07, 0.64],
-        gap="small",
-    )
+            <button id="download_{button_id}" title="Download" style="
+                background:transparent;border:none;padding:5px;
+                color:#9CA3AF;cursor:pointer;display:flex;
+                align-items:center;">
+                <svg width="17" height="17" viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor" stroke-width="1.8"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <path d="m7 10 5 5 5-5"/>
+                    <path d="M12 15V3"/>
+                </svg>
+            </button>
 
-    with col_copy_download:
-        st.components.v1.html(
-            f"""
-            <div style="
-                display:flex;
-                align-items:center;
-                gap:12px;
-                height:36px;
-                margin:0;
-                padding:0;
-            ">
-                <button id="copy_{button_id}"
-                    title="Copy"
-                    style="background:transparent;border:none;padding:5px;
-                    color:#9CA3AF;cursor:pointer;">
-                    <svg width="17" height="17" viewBox="0 0 24 24"
-                        fill="none" stroke="currentColor"
-                        stroke-width="1.8" stroke-linecap="round"
-                        stroke-linejoin="round">
-                        <rect x="8" y="8" width="13" height="13" rx="2"/>
-                        <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>
-                    </svg>
-                </button>
+            <button id="like_{button_id}" title="Like" style="
+                background:transparent;border:none;padding:5px;
+                color:#9CA3AF;cursor:pointer;display:flex;
+                align-items:center;">
+                <svg width="17" height="17" viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor" stroke-width="1.8"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M7 10v12"/>
+                    <path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L11 5a2 2 0 0 1 4 0v.88Z"/>
+                </svg>
+            </button>
 
-                <button id="download_{button_id}"
-                    title="Download"
-                    style="background:transparent;border:none;padding:5px;
-                    color:#9CA3AF;cursor:pointer;">
-                    <svg width="17" height="17" viewBox="0 0 24 24"
-                        fill="none" stroke="currentColor"
-                        stroke-width="1.8" stroke-linecap="round"
-                        stroke-linejoin="round">
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                        <path d="m7 10 5 5 5-5"/>
-                        <path d="M12 15V3"/>
-                    </svg>
-                </button>
-            </div>
+            <button id="dislike_{button_id}" title="Dislike" style="
+                background:transparent;border:none;padding:5px;
+                color:#9CA3AF;cursor:pointer;display:flex;
+                align-items:center;">
+                <svg width="17" height="17" viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor" stroke-width="1.8"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M17 14V2"/>
+                    <path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L13 19a2 2 0 0 1-4 0v-.88Z"/>
+                </svg>
+            </button>
+        </div>
 
-            <script>
-            const encoded = "{encoded}";
+        <script>
+        const encoded = "{encoded}";
 
-            function getContent() {{
-                const bytes = Uint8Array.from(
-                    atob(encoded), c => c.charCodeAt(0)
-                );
-                return new TextDecoder().decode(bytes);
+        function getContent() {{
+            const bytes = Uint8Array.from(
+                atob(encoded), c => c.charCodeAt(0)
+            );
+            return new TextDecoder().decode(bytes);
+        }}
+
+        const copyBtn = document.getElementById("copy_{button_id}");
+        const downloadBtn = document.getElementById("download_{button_id}");
+        const likeBtn = document.getElementById("like_{button_id}");
+        const dislikeBtn = document.getElementById("dislike_{button_id}");
+
+        copyBtn.onclick = async function() {{
+            const originalIcon = this.innerHTML;
+            try {{
+                await navigator.clipboard.writeText(getContent());
+            }} catch (err) {{
+                const area = document.createElement("textarea");
+                area.value = getContent();
+                document.body.appendChild(area);
+                area.select();
+                document.execCommand("copy");
+                area.remove();
             }}
+            this.innerHTML = "✓";
+            setTimeout(() => this.innerHTML = originalIcon, 1200);
+        }};
 
-            document.getElementById("copy_{button_id}")
-                .onclick = async function() {{
-                    const originalIcon = this.innerHTML;
-                    const content = getContent();
-                    let success = false;
+        downloadBtn.onclick = function() {{
+            const blob = new Blob(
+                [getContent()],
+                {{type:"text/markdown;charset=utf-8"}}
+            );
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "solution.md";
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }};
 
-                    try {{
-                        await navigator.clipboard.writeText(content);
-                        success = true;
-                    }} catch (err) {{
-                        const area = document.createElement("textarea");
-                        area.value = content;
-                        document.body.appendChild(area);
-                        area.select();
-                        success = document.execCommand("copy");
-                        area.remove();
-                    }}
+        function toggleFeedback(selected, other) {{
+            const active = selected.dataset.active === "true";
+            selected.dataset.active = active ? "false" : "true";
+            other.dataset.active = "false";
+            selected.style.color = active ? "#9CA3AF" : "#E5E7EB";
+            other.style.color = "#9CA3AF";
+        }}
 
-                    if (success) {{
-                        this.innerHTML = "✓";
-                        this.style.color = "#22C55E";
-                        setTimeout(() => {{
-                            this.innerHTML = originalIcon;
-                            this.style.color = "#9CA3AF";
-                        }}, 1200);
-                    }}
-                }};
-
-            document.getElementById("download_{button_id}")
-                .onclick = function() {{
-                    const blob = new Blob(
-                        [getContent()],
-                        {{type:"text/markdown;charset=utf-8"}}
-                    );
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement("a");
-                    a.href = url;
-                    a.download = "solution.md";
-                    a.click();
-                    setTimeout(() => URL.revokeObjectURL(url), 1000);
-                }};
-            </script>
-            """,
-            height=36,
-            scrolling=False,
-        )
-
-    with col_like:
-        if st.button(
-            "👍" if feedback != "like" else "👍 ✓",
-            key=f"like_{button_id}",
-            help="Like response",
-        ):
-            st.session_state.message_feedback[key] = (
-                None if feedback == "like" else "like"
-            )
-            st.rerun()
-
-    with col_dislike:
-        if st.button(
-            "👎" if feedback != "dislike" else "👎 ✓",
-            key=f"dislike_{button_id}",
-            help="Dislike response",
-        ):
-            st.session_state.message_feedback[key] = (
-                None if feedback == "dislike" else "dislike"
-            )
-            st.rerun()
+        likeBtn.onclick = () => toggleFeedback(likeBtn, dislikeBtn);
+        dislikeBtn.onclick = () => toggleFeedback(dislikeBtn, likeBtn);
+        </script>
+        """,
+        height=36,
+        scrolling=False,
+    )
 
 
 def render_copy_only(content, key):
