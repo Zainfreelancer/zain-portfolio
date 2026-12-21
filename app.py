@@ -594,23 +594,21 @@ if st.session_state.user is None and not st.session_state.is_guest:
 
     tab_login, tab_signup = st.tabs(["Login", "Sign Up"])
 
+    
     with tab_login:
         with st.form("login_form"):
             login_user = st.text_input("Username", placeholder="yourname")
             login_pwd = st.text_input("Password", type="password")
+
             if st.form_submit_button("Login", use_container_width=True):
                 user = log_in(login_user, login_pwd)
-                if user:
-                    auth_token = create_auth_session(user["id"])
 
-                    if auth_token:
-                        st.session_state.user = user
-                        st.session_state.is_guest = False
-                        st.session_state.guest_messages = []
-                        st.session_state.active_session_id = None
-                        st.rerun()
-                    else:
-                        st.error("Could not create a login session. Please try again.")
+                if user:
+                    st.session_state.user = user
+                    st.session_state.is_guest = False
+                    st.session_state.guest_messages = []
+                    st.session_state.active_session_id = None
+                    st.rerun()
                 else:
                     st.error("Invalid username or password.")
 
@@ -620,11 +618,13 @@ if st.session_state.user is None and not st.session_state.is_guest:
             new_email = st.text_input("Email (optional)", placeholder="you@example.com")
             new_pwd = st.text_input("Password (min 6 chars)", type="password")
             new_pwd2 = st.text_input("Confirm password", type="password")
+
             if st.form_submit_button("Create account", use_container_width=True):
                 if new_pwd != new_pwd2:
                     st.error("Passwords don't match.")
                 else:
                     ok, result = sign_up(new_user, new_pwd, new_email)
+
                     if ok:
                         st.success("Account created!")
                         st.warning(
@@ -632,21 +632,18 @@ if st.session_state.user is None and not st.session_state.is_guest:
                             f"## `{result}`\n\n"
                             "**Write it down right now.** You'll need it if you forget your password."
                         )
+
                         user = log_in(new_user, new_pwd)
 
                         if user:
-                            auth_token = create_auth_session(user["id"])
-
-                            if auth_token:
-                                st.session_state.user = user
-                                st.session_state.is_guest = False
-                                st.session_state.guest_messages = []
-                                st.session_state.active_session_id = None
-                                st.rerun()
-                            else:
-                                st.error("Account created, but login session creation failed. Please log in.")
+                            st.session_state.user = user
+                            st.session_state.is_guest = False
+                            st.session_state.guest_messages = []
+                            st.session_state.active_session_id = None
+                            st.rerun()
                     else:
                         st.error(result)
+
 
     st.divider()
     col_a, col_b = st.columns(2)
