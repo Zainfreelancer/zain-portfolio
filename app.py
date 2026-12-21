@@ -2934,9 +2934,9 @@ def render_response_actions(content, key):
     )
 
     def render_copy_only(content, key):
-    encoded = base64.b64encode(
-        str(content).encode("utf-8")
-    ).decode("ascii")
+        encoded = base64.b64encode(
+            str(content).encode("utf-8")
+        ).decode("ascii")
 
     button_id = base64.urlsafe_b64encode(
         str(key).encode("utf-8")
