@@ -9,7 +9,6 @@ import hashlib
 import secrets
 from datetime import datetime, timedelta, timezone
 
-exam_history_supabase = init_exam_history_supabase()
 
 # ============================================================
 # PERSISTENT LOGIN — SESSION DATABASE FUNCTIONS
