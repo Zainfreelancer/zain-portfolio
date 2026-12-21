@@ -5,9 +5,94 @@ import subprocess
 import sys
 import uuid
 import secrets
-from datetime import datetime, timezone, timedelta
+import hashlib
+import secrets
+from datetime import datetime, timedelta, timezone
+
+exam_history_supabase = init_exam_history_supabase()
+
+# ============================================================
+# PERSISTENT LOGIN — SESSION DATABASE FUNCTIONS
+# ============================================================
+
+def create_auth_session(user_id: str, days: int = 30):
+    if not exam_history_supabase:
+        return None
+
+    try:
+        token = generate_session_token()
+        token_hash = hash_session_token(token)
+
+        expires_at = datetime.now(timezone.utc) + timedelta(days=days)
+
+        result = exam_history_supabase.table("auth_sessions").insert({
+            "user_id": user_id,
+            "token_hash": token_hash,
+            "expires_at": expires_at.isoformat()
+        }).execute()
+
+        return token if result.data else None
+
+    except Exception as e:
+        print(f"Auth session creation failed: {e}")
+        return None
+
+
+def validate_auth_session(token: str):
+    if not exam_history_supabase or not token:
+        return None
+
+    try:
+        token_hash = hash_session_token(token)
+
+        result = exam_history_supabase.table("auth_sessions") \
+            .select("user_id, expires_at") \
+            .eq("token_hash", token_hash) \
+            .limit(1).execute()
+
+        if not result.data:
+            return None
+
+        session = result.data[0]
+        expiry = datetime.fromisoformat(
+            session["expires_at"].replace("Z", "+00:00")
+        )
+
+        if expiry <= datetime.now(timezone.utc):
+            revoke_auth_session(token)
+            return None
+
+        profile = exam_history_supabase.table("profiles") \
+            .select("id, username") \
+            .eq("id", session["user_id"]) \
+            .limit(1).execute()
+
+        return profile.data[0] if profile.data else None
+
+    except Exception as e:
+        print(f"Auth session validation failed: {e}")
+        return None
+
+
+def revoke_auth_session(token: str):
+    if not exam_history_supabase or not token:
+        return False
+
+    try:
+        token_hash = hash_session_token(token)
+
+        exam_history_supabase.table("auth_sessions") \
+            .delete() \
+            .eq("token_hash", token_hash).execute()
+
+        return True
+
+    except Exception as e:
+        print(f"Auth session revocation failed: {e}")
+        return False
 
 import streamlit as st
+from streamlit_cookies_controller import CookieController
 from PIL import Image
 import requests
 from supabase import create_client, Client
@@ -28,8 +113,11 @@ def now_pkt():
     return datetime.now(PKT)
 
 # --- PAGE CONFIG ---
-st.set_page_config(page_title="CraftGPT Agent", page_icon="logo.svg", layout="centered")
-
+st.set_page_config(
+    page_title="CraftGPT Agent",
+    page_icon="logo.svg",
+    layout="centered"
+)
 # --- SHARE CONFIG ---
 SHARE_BASE_URL = "https://craftgpt-agent.streamlit.app"
 
@@ -312,6 +400,7 @@ exam_history_supabase = init_exam_history_supabase()
 # --- PASSWORD HASHING ---
 import bcrypt
 import secrets as pysecrets
+import hashlib
 
 def hash_pwd(password: str) -> str:
     return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
@@ -321,6 +410,20 @@ def check_pwd(password: str, hashed: str) -> bool:
         return bcrypt.checkpw(password.encode(), hashed.encode())
     except Exception:
         return False
+
+# ============================================================
+# PERSISTENT LOGIN — SESSION TOKEN HELPERS
+# ============================================================
+
+def generate_session_token():
+    """Generate a secure random authentication token."""
+    return pysecrets.token_urlsafe(32)
+
+
+def hash_session_token(token):
+    """Hash a session token before database storage."""
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
 
 # --- AUTH FUNCTIONS ---
 def sign_up(username: str, password: str, email: str = ""):
@@ -499,11 +602,16 @@ if st.session_state.user is None and not st.session_state.is_guest:
             if st.form_submit_button("Login", use_container_width=True):
                 user = log_in(login_user, login_pwd)
                 if user:
-                    st.session_state.user = user
-                    st.session_state.is_guest = False
-                    st.session_state.guest_messages = []
-                    st.session_state.active_session_id = None
-                    st.rerun()
+                    auth_token = create_auth_session(user["id"])
+
+                    if auth_token:
+                        st.session_state.user = user
+                        st.session_state.is_guest = False
+                        st.session_state.guest_messages = []
+                        st.session_state.active_session_id = None
+                        st.rerun()
+                    else:
+                        st.error("Could not create a login session. Please try again.")
                 else:
                     st.error("Invalid username or password.")
 
@@ -526,12 +634,18 @@ if st.session_state.user is None and not st.session_state.is_guest:
                             "**Write it down right now.** You'll need it if you forget your password."
                         )
                         user = log_in(new_user, new_pwd)
+
                         if user:
-                            st.session_state.user = user
-                            st.session_state.is_guest = False
-                            st.session_state.guest_messages = []
-                            st.session_state.active_session_id = None
-                            st.rerun()
+                            auth_token = create_auth_session(user["id"])
+
+                            if auth_token:
+                                st.session_state.user = user
+                                st.session_state.is_guest = False
+                                st.session_state.guest_messages = []
+                                st.session_state.active_session_id = None
+                                st.rerun()
+                            else:
+                                st.error("Account created, but login session creation failed. Please log in.")
                     else:
                         st.error(result)
 
