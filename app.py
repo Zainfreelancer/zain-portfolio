@@ -2885,25 +2885,32 @@ def render_response_actions(content, key):
             return new TextDecoder().decode(bytes);
         }}
 
-        document.getElementById("copy_{button_id}")
+                document.getElementById("copy_{button_id}")
             .onclick = async function() {{
+                const originalIcon = this.innerHTML;
                 const content = getContent();
+                let success = false;
+
                 try {{
                     await navigator.clipboard.writeText(content);
-                    this.innerHTML = "✓";
-                    this.style.color = "#22C55E";
+                    success = true;
                 }} catch (err) {{
                     const area = document.createElement("textarea");
                     area.value = content;
                     document.body.appendChild(area);
                     area.select();
-                    const success = document.execCommand("copy");
+                    success = document.execCommand("copy");
                     area.remove();
+                }}
 
-                    if (success) {{
-                        this.innerHTML = "✓";
-                        this.style.color = "#22C55E";
-                    }}
+                if (success) {{
+                    this.innerHTML = "✓";
+                    this.style.color = "#22C55E";
+
+                    setTimeout(() => {{
+                        this.innerHTML = originalIcon;
+                        this.style.color = "#9CA3AF";
+                    }}, 1200);
                 }}
             }};
 
