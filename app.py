@@ -3022,19 +3022,30 @@ if is_guest:
             st.write(msg["content"])
 
             if msg["role"] == "assistant":
-                render_response_actions(msg["content"], f"guest_{i}")
-
                 if i == len(st.session_state.guest_messages) - 1:
-                    if st.button(
-                        "↻",
-                        key=f"regenerate_guest_{i}",
-                        help="Regenerate response"
-                    ):
-                        st.session_state.regenerate_request = {
-                            "is_guest": True,
-                            "assistant_index": i
-                        }
-                        st.rerun()
+                    col_actions, col_regen = st.columns(
+                        [0.72, 0.08],
+                        vertical_alignment="center",
+                        gap="small"
+                    )
+
+                    with col_actions:
+                        render_response_actions(msg["content"], f"guest_{i}")
+
+                    with col_regen:
+                        if st.button(
+                            "↻",
+                            key=f"regenerate_guest_{i}",
+                            help="Regenerate response",
+                            type="tertiary"
+                        ):
+                            st.session_state.regenerate_request = {
+                                "is_guest": True,
+                                "assistant_index": i
+                            }
+                            st.rerun()
+                else:
+                    render_response_actions(msg["content"], f"guest_{i}")
 
             elif msg["role"] == "user":
                 render_copy_only(msg["content"], f"guest_user_{i}")
@@ -3056,22 +3067,43 @@ elif st.session_state.active_session_id:
             st.write(msg["content"])
 
             if msg["role"] == "assistant":
-                render_response_actions(msg["content"], f"user_{msg['id']}")
-
                 if i == len(chat_messages) - 1:
-                    if st.button(
-                        "↻",
-                        key=f"regenerate_user_{msg['id']}",
-                        help="Regenerate response"
-                    ):
-                        st.session_state.regenerate_request = {
-                            "is_guest": False,
-                            "assistant_id": msg["id"]
-                        }
-                        st.rerun()
+                    col_actions, col_regen = st.columns(
+                        [0.72, 0.08],
+                        vertical_alignment="center",
+                        gap="small"
+                    )
+
+                    with col_actions:
+                        render_response_actions(
+                            msg["content"],
+                            f"user_{msg['id']}"
+                        )
+
+                    with col_regen:
+                        if st.button(
+                            "↻",
+                            key=f"regenerate_user_{msg['id']}",
+                            help="Regenerate response",
+                            type="tertiary"
+                        ):
+                            st.session_state.regenerate_request = {
+                                "is_guest": False,
+                                "assistant_id": msg["id"]
+                            }
+                            st.rerun()
+                else:
+                    render_response_actions(
+                        msg["content"],
+                        f"user_{msg['id']}"
+                    )
 
             elif msg["role"] == "user":
-                render_copy_only(msg["content"], f"user_message_{msg['id']}")
+                render_copy_only(
+                    msg["content"],
+                    f"user_message_{msg['id']}"
+                )
+
                 
 
 # --- REGENERATION PROCESSOR ---
@@ -3284,42 +3316,27 @@ if st.session_state.get("regenerate_request"):
 
                 st.rerun()
 
-    except Exception as exc:
+        except Exception as exc:
 
-        if (
-            checkpoint_recovery_needed
-            and agent is not None
-            and config is not None
-            and checkpoint_backup is not None
-        ):
-            try:
-                agent.update_state(
-                    config,
-                    {"messages": checkpoint_backup}
-                )
-                st.warning("The original conversation checkpoint was restored.")
+            if (
+                checkpoint_recovery_needed
+                and agent is not None
+                and config is not None
+                and checkpoint_backup is not None
+            ):
+                try:
+                    agent.update_state(
+                        config,
+                        {"messages": checkpoint_backup}
+                    )   
+                    st.warning("The original conversation checkpoint was restored.")
 
-            except Exception as recovery_error:
-                st.error(
-                    f"Automatic checkpoint recovery failed: {recovery_error}"
-                )
+                except Exception as recovery_error:
+                    st.error(
+                        f"Automatic checkpoint recovery failed: {recovery_error}"
+                    )
 
-        
-            
-        if checkpoint_recovery_needed and agent is not None and config is not None and checkpoint_backup is not None:
-            try:
-                agent.update_state(
-                    config,
-                    {"messages": checkpoint_backup}
-                )
-                st.warning("The original conversation checkpoint was restored.")
-
-            except Exception as recovery_error:
-                st.error(
-                    f"Automatic checkpoint recovery failed: {recovery_error}"
-                )
-
-        st.error(f"Regeneration failed: {exc}")
+            st.error(f"Regeneration failed: {exc}")
 
 
 
