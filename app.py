@@ -11,8 +11,7 @@ from datetime import datetime, timedelta, timezone
 
 
 
-    if not exam_history_supabase or not token:
-        return False
+    
 
     try:
         token_hash = hash_session_token(token)
