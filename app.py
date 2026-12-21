@@ -13,7 +13,7 @@ from datetime import datetime, timedelta, timezone
 
     
 
-    try:
+    
         token_hash = hash_session_token(token)
 
         exam_history_supabase.table("auth_sessions") \
