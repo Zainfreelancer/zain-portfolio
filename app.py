@@ -2944,7 +2944,7 @@ def render_response_actions(content, key):
         </script>
         """,
         height=36,
-        width=170,
+        width=190,
         scrolling=False,
     )
 
