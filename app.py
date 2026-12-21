@@ -2890,13 +2890,20 @@ def render_response_actions(content, key):
                 const content = getContent();
                 try {{
                     await navigator.clipboard.writeText(content);
+                    this.innerHTML = "✓";
+                    this.style.color = "#22C55E";
                 }} catch (err) {{
                     const area = document.createElement("textarea");
                     area.value = content;
                     document.body.appendChild(area);
                     area.select();
-                    document.execCommand("copy");
+                    const success = document.execCommand("copy");
                     area.remove();
+
+                    if (success) {{
+                        this.innerHTML = "✓";
+                        this.style.color = "#22C55E";
+                    }}
                 }}
             }};
 
