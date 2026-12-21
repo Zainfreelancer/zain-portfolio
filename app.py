@@ -10,70 +10,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 
 
-# ============================================================
-# PERSISTENT LOGIN — SESSION DATABASE FUNCTIONS
-# ============================================================
 
-def create_auth_session(user_id: str, days: int = 30):
-    if not exam_history_supabase:
-        return None
-
-    try:
-        token = generate_session_token()
-        token_hash = hash_session_token(token)
-
-        expires_at = datetime.now(timezone.utc) + timedelta(days=days)
-
-        result = exam_history_supabase.table("auth_sessions").insert({
-            "user_id": user_id,
-            "token_hash": token_hash,
-            "expires_at": expires_at.isoformat()
-        }).execute()
-
-        return token if result.data else None
-
-    except Exception as e:
-        print(f"Auth session creation failed: {e}")
-        return None
-
-
-def validate_auth_session(token: str):
-    if not exam_history_supabase or not token:
-        return None
-
-    try:
-        token_hash = hash_session_token(token)
-
-        result = exam_history_supabase.table("auth_sessions") \
-            .select("user_id, expires_at") \
-            .eq("token_hash", token_hash) \
-            .limit(1).execute()
-
-        if not result.data:
-            return None
-
-        session = result.data[0]
-        expiry = datetime.fromisoformat(
-            session["expires_at"].replace("Z", "+00:00")
-        )
-
-        if expiry <= datetime.now(timezone.utc):
-            revoke_auth_session(token)
-            return None
-
-        profile = exam_history_supabase.table("profiles") \
-            .select("id, username") \
-            .eq("id", session["user_id"]) \
-            .limit(1).execute()
-
-        return profile.data[0] if profile.data else None
-
-    except Exception as e:
-        print(f"Auth session validation failed: {e}")
-        return None
-
-
-def revoke_auth_session(token: str):
     if not exam_history_supabase or not token:
         return False
 
@@ -422,6 +359,104 @@ def generate_session_token():
 def hash_session_token(token):
     """Hash a session token before database storage."""
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+# ============================================================
+# PERSISTENT LOGIN — SESSION DATABASE FUNCTIONS
+# ============================================================
+
+def create_auth_session(user_id: str, days: int = 30):
+    if not exam_history_supabase or not user_id:
+        return None
+
+    try:
+        token = generate_session_token()
+        token_hash = hash_session_token(token)
+        expires_at = datetime.now(timezone.utc) + timedelta(days=days)
+
+        exam_history_supabase.table("auth_sessions").insert({
+            "user_id": user_id,
+            "token_hash": token_hash,
+            "expires_at": expires_at.isoformat()
+        }).execute()
+
+        return token
+
+    except Exception as e:
+        print(f"Auth session creation failed: {e}")
+        return None
+
+
+def validate_auth_session(token: str):
+    if not exam_history_supabase or not token:
+        return None
+
+    try:
+        token_hash = hash_session_token(token)
+
+        result = (
+            exam_history_supabase.table("auth_sessions")
+            .select("user_id, expires_at")
+            .eq("token_hash", token_hash)
+            .limit(1)
+            .execute()
+        )
+
+        if not result.data:
+            return None
+
+        session = result.data[0]
+        expiry_value = session["expires_at"]
+
+        if isinstance(expiry_value, str):
+            expiry = datetime.fromisoformat(
+                expiry_value.replace("Z", "+00:00")
+            )
+        else:
+            expiry = expiry_value
+
+        if expiry.tzinfo is None:
+            expiry = expiry.replace(tzinfo=timezone.utc)
+
+        if expiry <= datetime.now(timezone.utc):
+            revoke_auth_session(token)
+            return None
+
+        profile = (
+            exam_history_supabase.table("profiles")
+            .select("id, username")
+            .eq("id", session["user_id"])
+            .limit(1)
+            .execute()
+        )
+
+        return profile.data[0] if profile.data else None
+
+    except Exception as e:
+        print(f"Auth session validation failed: {e}")
+        return None
+
+
+def revoke_auth_session(token: str):
+    if not exam_history_supabase or not token:
+        return False
+
+    try:
+        token_hash = hash_session_token(token)
+
+        (
+            exam_history_supabase.table("auth_sessions")
+            .delete()
+            .eq("token_hash", token_hash)
+            .execute()
+        )
+
+        return True
+
+    except Exception as e:
+        print(f"Auth session revocation failed: {e}")
+        return False
+
 
 
 # --- AUTH FUNCTIONS ---
@@ -1561,6 +1596,9 @@ with st.sidebar:
             st.session_state.user = None
             st.session_state.is_guest = False
             st.session_state.active_session_id = None
+            st.session_state.guest_messages = []
+            st.session_state.messages = []
+            st.session_state.show_reset = False
             st.rerun()
 
 
