@@ -3331,7 +3331,7 @@ if st.session_state.get("regenerate_request"):
                     )   
                     st.warning("The original conversation checkpoint was restored.")
 
-            except Exception as recovery_error:
+                except Exception as recovery_error:
                     st.error(
                         f"Automatic checkpoint recovery failed: {recovery_error}"
                     )
