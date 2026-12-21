@@ -2942,8 +2942,12 @@ if is_guest:
             if msg.get("image"):
                 st.markdown(f'<img src="data:image/jpeg;base64,{msg["image"]}" style="max-width: 300px; border-radius: 10px; margin-bottom: 10px;">', unsafe_allow_html=True)
             st.write(msg["content"])
+
             if msg["role"] == "assistant":
                 render_response_actions(msg["content"], f"guest_{i}")
+            elif msg["role"] == "user":
+                render_response_actions(msg["content"], f"guest_user_{i}")
+
 elif st.session_state.active_session_id:
     for msg in load_messages(st.session_state.active_session_id):
         avatar = SPARKLE_AVATAR if msg["role"] == "assistant" else "👤"
@@ -2951,8 +2955,11 @@ elif st.session_state.active_session_id:
             if msg.get("image_base64"):
                 st.markdown(f'<img src="data:image/jpeg;base64,{msg["image_base64"]}" style="max-width: 300px; border-radius: 10px; margin-bottom: 10px;">', unsafe_allow_html=True)
             st.write(msg["content"])
+
             if msg["role"] == "assistant":
                 render_response_actions(msg["content"], f"user_{msg['id']}")
+            elif msg["role"] == "user":
+                render_response_actions(msg["content"], f"user_message_{msg['id']}")
                 
 
 
