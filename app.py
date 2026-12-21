@@ -91,7 +91,7 @@ def revoke_auth_session(token: str):
         return False
 
 import streamlit as st
-from streamlit_cookies_controller import CookieController
+
 from PIL import Image
 import requests
 from supabase import create_client, Client
