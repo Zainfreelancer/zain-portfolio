@@ -3316,7 +3316,7 @@ if st.session_state.get("regenerate_request"):
 
                 st.rerun()
 
-        except Exception as exc:
+    except Exception as exc:
 
             if (
                 checkpoint_recovery_needed
