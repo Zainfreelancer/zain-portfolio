@@ -249,6 +249,8 @@ SPARKLE_AVATAR = (
 
 if "uploader_key" not in st.session_state:
     st.session_state.uploader_key = 0
+if "message_feedback" not in st.session_state:
+    st.session_state.message_feedback = {}
 
 # --- API KEYS ---
 OPENROUTER_KEY = st.secrets.get("OPENROUTER_API_KEY") or os.getenv("OPENROUTER_API_KEY")
@@ -2987,6 +2989,33 @@ def render_copy_only(content, key):
         scrolling=False
     )
 
+def render_feedback_buttons(key):
+    feedback = st.session_state.message_feedback.get(key)
+
+    col1, col2, col3 = st.columns([0.07, 0.07, 0.86])
+
+    with col1:
+        if st.button(
+            "👍" if feedback != "like" else "👍 ✓",
+            key=f"like_{key}",
+            help="Like this response"
+        ):
+            st.session_state.message_feedback[key] = (
+                None if feedback == "like" else "like"
+            )
+            st.rerun()
+
+    with col2:
+        if st.button(
+            "👎" if feedback != "dislike" else "👎 ✓",
+            key=f"dislike_{key}",
+            help="Dislike this response"
+        ):
+            st.session_state.message_feedback[key] = (
+                None if feedback == "dislike" else "dislike"
+            )
+            st.rerun()
+
 
 # --- RENDER CHAT HISTORY ---
 if is_guest:
@@ -2999,6 +3028,7 @@ if is_guest:
 
             if msg["role"] == "assistant":
                 render_response_actions(msg["content"], f"guest_{i}")
+                render_feedback_buttons(f"guest_{i}")
             elif msg["role"] == "user":
                 render_copy_only(msg["content"], f"guest_user_{i}")
 
@@ -3012,6 +3042,7 @@ elif st.session_state.active_session_id:
 
             if msg["role"] == "assistant":
                 render_response_actions(msg["content"], f"user_{msg['id']}")
+                render_feedback_buttons(f"user_{msg['id']}")
             elif msg["role"] == "user":
                 render_copy_only(msg["content"], f"user_message_{msg['id']}")
                 
