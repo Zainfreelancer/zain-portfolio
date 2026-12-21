@@ -3024,7 +3024,7 @@ if is_guest:
             if msg["role"] == "assistant":
                 if i == len(st.session_state.guest_messages) - 1:
                     col_actions, col_regen = st.columns(
-                        [0.72, 0.08],
+                        [0.30, 0.08, 0.62],
                         vertical_alignment="center",
                         gap="small"
                     )
