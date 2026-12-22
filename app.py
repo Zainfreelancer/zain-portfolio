@@ -3638,11 +3638,11 @@ if st.session_state.get("regenerate_request"):
         
 
         if matches:
-                found_occurrences += 1
+            found_occurrences += 1
 
-                if found_occurrences == matching_occurrences:
-                    checkpoint_start = idx
-                break
+            if found_occurrences == matching_occurrences:
+                checkpoint_start = idx
+                    break
 
         if checkpoint_start is None:
             raise ValueError("Could not match this turn to checkpoint history.")
