@@ -226,6 +226,25 @@ st.markdown("""
             margin-top: -14px;
             margin-bottom: 14px;
         }
+        /* Hide action buttons until USER message is hovered */
+        div[data-testid="stChatMessage"]:has(
+            [data-testid="stChatMessageAvatar"] img[alt="👤"]
+        ) iframe {
+            opacity: 0 !important;
+            pointer-events: none !important;
+            transition: opacity 0.18s ease !important;
+        }
+
+        /* Reveal on hover */
+        div[data-testid="stChatMessage"]:has(
+            [data-testid="stChatMessageAvatar"] img[alt="👤"]
+        ):hover iframe {
+            opacity: 1 !important;
+            pointer-events: auto !important;
+        }
+
+
+        </style>
 
 
         
@@ -2996,6 +3015,7 @@ def render_response_actions(content, key):
     )
 
 
+
 def render_copy_only(content, key):
     encoded = base64.b64encode(
         str(content).encode("utf-8")
@@ -3007,47 +3027,81 @@ def render_copy_only(content, key):
 
     st.components.v1.html(
         f"""
-        <button id="copy_{button_id}"
-            title="Copy"
-            style="
-                background:transparent;
-                border:none;
-                padding:5px;
-                color:#9CA3AF;
-                cursor:pointer;
-            ">
-            <svg width="17" height="17" viewBox="0 0 24 24"
-                fill="none" stroke="currentColor"
-                stroke-width="1.8" stroke-linecap="round"
-                stroke-linejoin="round">
-                <rect x="8" y="8" width="13" height="13" rx="2"/>
-                <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>
-            </svg>
-        </button>
+        <div id="user_actions_{button_id}" style="
+            display:flex;
+            align-items:center;
+            gap:3px;
+        ">
+            <button id="copy_{button_id}"
+                title="Copy"
+                style="
+                    background:transparent;
+                    border:none;
+                    padding:5px;
+                    color:#9CA3AF;
+                    cursor:pointer;
+                ">
+                <svg width="17" height="17" viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor"
+                    stroke-width="1.8" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <rect x="8" y="8" width="13" height="13" rx="2"/>
+                    <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>
+                </svg>
+            </button>
+
+            <button id="edit_{button_id}"
+                title="Edit message"
+                style="
+                    background:transparent;
+                    border:none;
+                    padding:5px;
+                    color:#9CA3AF;
+                    cursor:pointer;
+                ">
+                <svg width="17" height="17" viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor"
+                    stroke-width="1.8" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <path d="M12 20h9"/>
+                    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/>
+                </svg>
+            </button>
+        </div>
 
         <script>
         const encoded = "{encoded}";
-        const btn = document.getElementById("copy_{button_id}");
+        const copyBtn = document.getElementById("copy_{button_id}");
+        const editBtn = document.getElementById("edit_{button_id}");
 
-        btn.onclick = async function() {{
-            const bytes = Uint8Array.from(
-                atob(encoded), c => c.charCodeAt(0)
-            );
-            const content = new TextDecoder().decode(bytes);
+        const bytes = Uint8Array.from(
+            atob(encoded), c => c.charCodeAt(0)
+        );
+        const content = new TextDecoder().decode(bytes);
 
+        copyBtn.onclick = async function() {{
             try {{
                 await navigator.clipboard.writeText(content);
-                btn.innerHTML = "✓";
-                btn.style.color = "#22C55E";
+                copyBtn.innerHTML = "✓";
+                copyBtn.style.color = "#22C55E";
             }} catch (err) {{
-                btn.innerHTML = "Copy failed";
+                copyBtn.title = "Copy failed";
             }}
+        }};
+
+        editBtn.onclick = function() {{
+            window.parent.postMessage({{
+                type: "craftgpt_edit",
+                key: "{button_id}",
+                content: content
+            }}, "*");
         }};
         </script>
         """,
         height=36,
         scrolling=False
     )
+
 
 
 
