@@ -3912,7 +3912,7 @@ if input_text:
                     }
                 )
 
-                st.write(response)
+                
 
                 if is_guest:
                     st.session_state.guest_messages.append({
