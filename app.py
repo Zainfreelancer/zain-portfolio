@@ -3033,6 +3033,10 @@ if is_guest:
                     render_response_actions(msg["content"], f"guest_{i}")
 
                 with col_regen:
+                    st.markdown(
+                        "<div style='height:6px'></div>",
+                        unsafe_allow_html=True
+                    )
                     if st.button(
                         "↻",
                             key=f"regenerate_guest_{i}",
