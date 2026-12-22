@@ -3023,7 +3023,7 @@ if is_guest:
             st.write(msg["content"])
 
 if msg["role"] == "assistant":
-col_actions, col_regen, col_spacer = st.columns(
+    col_actions, col_regen, col_spacer = st.columns(
         [0.28, 0.06, 0.66],
         vertical_alignment="center",
         gap="small"
