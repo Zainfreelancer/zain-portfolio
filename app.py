@@ -3072,13 +3072,13 @@ elif st.session_state.active_session_id:
                         gap="small"
                     )
 
-                    with col_actions:
+                with col_actions:
                         render_response_actions(
                             msg["content"],
                             f"user_{msg['id']}"
                         )
 
-                    with col_regen:
+                with col_regen:
                         if st.button(
                             "↻",
                             key=f"regenerate_user_{msg['id']}",
