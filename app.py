@@ -3602,38 +3602,40 @@ if st.session_state.get("regenerate_request"):
 
             
 
-        prompt = chat_rows[selected_user_index]["content"]
+        
 
-         prompt = chat_rows[selected_user_index]["content"]
-        selected_prompt = prompt
+    prompt = chat_rows[selected_user_index]["content"]
+    selected_prompt = prompt
 
-        matching_occurrences = sum(
+    matching_occurrences = sum(
             1
             for idx in user_indices[:user_ordinal + 1]
             if chat_rows[idx]["content"] == selected_prompt
         )
 
-        checkpoint_start = None
-        found_occurrences = 0
+    checkpoint_start = None
+    found_occurrences = 0
 
-        for idx in human_indices:
-            message = checkpoint_messages[idx]
+    for idx in human_indices:
+        message = checkpoint_messages[idx]
 
-            content = (
-                message.get("content")
-                if isinstance(message, dict)
-                else getattr(message, "content", None)
-            )
+        content = (
+            message.get("content")
+            if isinstance(message, dict)
+            else getattr(message, "content", None)
+        )
 
-            matches = (
-                content == selected_prompt
-                if isinstance(content, str)
-                else isinstance(content, list) and selected_prompt in [
-                    item.get("text", "")
-                    for item in content
-                    if isinstance(item, dict) and item.get("type") == "text"
-                ]
-            )
+        matches = (
+            content == selected_prompt
+            if isinstance(content, str)
+            else isinstance(content, list) and selected_prompt in [
+                item.get("text", "")
+                for item in content
+                if isinstance(item, dict) and item.get("type") == "text"
+            ]
+        )
+                            
+        
 
             if matches:
                 found_occurrences += 1
