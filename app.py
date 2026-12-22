@@ -3604,19 +3604,19 @@ if st.session_state.get("regenerate_request"):
 
         
 
-    prompt = chat_rows[selected_user_index]["content"]
-    selected_prompt = prompt
+        prompt = chat_rows[selected_user_index]["content"]
+        selected_prompt = prompt
 
-    matching_occurrences = sum(
+        matching_occurrences = sum(
             1
             for idx in user_indices[:user_ordinal + 1]
             if chat_rows[idx]["content"] == selected_prompt
         )
 
-    checkpoint_start = None
-    found_occurrences = 0
+        checkpoint_start = None
+        found_occurrences = 0
 
-    for idx in human_indices:
+        for idx in human_indices:
         message = checkpoint_messages[idx]
 
         content = (
