@@ -3330,7 +3330,7 @@ if st.session_state.get("regenerate_request"):
                         f"Automatic checkpoint recovery failed: {recovery_error}"
                     )
 
-            st.error(f"Regeneration failed: {exc}")
+        st.error(f"Regeneration failed: {exc}")
 
 
 
