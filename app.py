@@ -3598,15 +3598,73 @@ if st.session_state.get("regenerate_request"):
         st.write("Selected user ordinal:", user_ordinal)
         st.write("Checkpoint thread:", thread_key)
 
-        if user_ordinal >= len(human_indices):
-            raise ValueError(
-                "Could not match this conversation turn to its checkpoint."
-            )
+        
 
             
 
-        checkpoint_start = human_indices[user_ordinal]
-        checkpoint_user = checkpoint_messages[checkpoint_start]
+        prompt = chat_rows[selected_user_index]["content"]
+
+checkpoint_start = None
+
+matching_occurrences = 0
+
+for idx in human_indices:
+    message = checkpoint_messages[idx]
+
+    content = (
+        message.get("content")
+        if isinstance(message, dict)
+        else getattr(message, "content", None)
+    )
+
+selected_prompt = chat_rows[selected_user_index]["content"]
+
+matching_occurrences = sum(
+    1
+    for idx in user_indices[:user_ordinal + 1]
+    if chat_rows[idx]["content"] == selected_prompt
+)
+
+checkpoint_start = None
+found_occurrences = 0
+
+for idx in human_indices:
+    message = checkpoint_messages[idx]
+
+    content = (
+        message.get("content")
+        if isinstance(message, dict)
+        else getattr(message, "content", None)
+    )
+
+    matches = (
+        content == selected_prompt
+        if isinstance(content, str)
+        else isinstance(content, list) and selected_prompt in [
+            item.get("text", "")
+            for item in content
+            if isinstance(item, dict) and item.get("type") == "text"
+        ]
+    )
+
+    if matches:
+        found_occurrences += 1
+
+        if found_occurrences == matching_occurrences:
+            checkpoint_start = idx
+            break
+
+if checkpoint_start is None:
+    raise ValueError("Could not match this turn to checkpoint history.")
+
+checkpoint_user = checkpoint_messages[checkpoint_start]
+
+if checkpoint_start is None:
+    raise ValueError(
+        "This message could not be found in checkpoint history."
+    )
+
+checkpoint_user = checkpoint_messages[checkpoint_start]
 
         checkpoint_content = (
             checkpoint_user.get("content")
