@@ -3022,31 +3022,31 @@ if is_guest:
 
             st.write(msg["content"])
 
-if msg["role"] == "assistant":
-    col_actions, col_regen, col_spacer = st.columns(
-        [0.28, 0.06, 0.66],
-        vertical_alignment="center",
-        gap="small"
-    )
+            if msg["role"] == "assistant":
+                col_actions, col_regen, col_spacer = st.columns(
+                    [0.28, 0.06, 0.66],
+                    vertical_alignment="center",
+                    gap="small"
+                )
 
-    with col_actions:
-        render_response_actions(msg["content"], f"guest_{i}")
+                with col_actions:
+                    render_response_actions(msg["content"], f"guest_{i}")
 
-    with col_regen:
-        if st.button(
-            "↻",
-            key=f"regenerate_guest_{i}",
-            help="Regenerate response",
-            type="tertiary"
-        ):
-            st.session_state.regenerate_request = {
-                "is_guest": True,
-                "assistant_index": i
-            }
-            st.rerun()
+                with col_regen:
+                    if st.button(
+                        "↻",
+                            key=f"regenerate_guest_{i}",
+                            help="Regenerate response",
+                            type="tertiary"
+                    ):
+                            st.session_state.regenerate_request = {
+                                "is_guest": True,
+                                "assistant_index": i
+                            }
+                            st.rerun()
 
-elif msg["role"] == "user":
-    render_copy_only(msg["content"], f"guest_user_{i}")
+            elif msg["role"] == "user":
+                render_copy_only(msg["content"], f"guest_user_{i}")
 
 elif st.session_state.active_session_id:
     chat_messages = load_messages(st.session_state.active_session_id)
@@ -3066,7 +3066,7 @@ elif st.session_state.active_session_id:
 
             if msg["role"] == "assistant":
                 
-                    col_actions, col_regen,col_spacer= st.columns(
+                col_actions, col_regen,col_spacer= st.columns(
                         [0.28, 0.06, 0.66],
                         vertical_alignment="center",
                         gap="small"
