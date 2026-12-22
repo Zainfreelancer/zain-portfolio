@@ -2885,6 +2885,18 @@ def render_response_actions(content, key):
                     <path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L13 19a2 2 0 0 1-4 0v-.88Z"/>
                 </svg>
             </button>
+            <button id="speak_{button_id}" title="Read Aloud" style="
+                background:transparent;border:none;padding:5px;
+                color:#9CA3AF;cursor:pointer;display:flex;
+                align-items:center;">
+                <svg width="18" height="18" viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor" stroke-width="1.8"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+                </svg>
+            </button>
         </div>
 
         <script>
@@ -2901,6 +2913,7 @@ def render_response_actions(content, key):
         const downloadBtn = document.getElementById("download_{button_id}");
         const likeBtn = document.getElementById("like_{button_id}");
         const dislikeBtn = document.getElementById("dislike_{button_id}");
+        const speakBtn = document.getElementById("speak_{button_id}");
 
         copyBtn.onclick = async function() {{
             const originalIcon = this.innerHTML;
@@ -2941,6 +2954,36 @@ def render_response_actions(content, key):
 
         likeBtn.onclick = () => toggleFeedback(likeBtn, dislikeBtn);
         dislikeBtn.onclick = () => toggleFeedback(dislikeBtn, likeBtn);
+        speakBtn.onclick = function() {{
+            if (!("speechSynthesis" in window)) {{
+                alert("Read Aloud is not supported by this browser.");
+                return;
+            }}
+
+            if (window.speechSynthesis.speaking) {{
+                window.speechSynthesis.cancel();
+                this.style.color = "#9CA3AF";
+                return;
+            }}
+
+            const text = getContent()
+                .replace(/```[\s\S]*?```/g, " code block ")
+                .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+                .replace(/[#*_`~>]/g, " ");
+
+            const utterance = new SpeechSynthesisUtterance(text);
+
+            utterance.onend = () => {{
+                speakBtn.style.color = "#9CA3AF";
+            }};
+
+            utterance.onerror = () => {{
+                speakBtn.style.color = "#9CA3AF";
+            }};
+
+            this.style.color = "#A78BFA";
+            window.speechSynthesis.speak(utterance);
+        }};
         </script>
         """,
         height=36,
