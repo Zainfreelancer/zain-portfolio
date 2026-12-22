@@ -3034,7 +3034,7 @@ if is_guest:
                         render_response_actions(msg["content"], f"guest_{i}")
 
                     with col_regen:
-                        if False and st.button(
+                        if st.button(
                             "↻",
                             key=f"regenerate_guest_{i}",
                             help="Regenerate response",
@@ -3082,7 +3082,7 @@ elif st.session_state.active_session_id:
                         )
 
                     with col_regen:
-                        if False and st.button(
+                        if st.button(
                             "↻",
                             key=f"regenerate_user_{msg['id']}",
                             help="Regenerate response",
