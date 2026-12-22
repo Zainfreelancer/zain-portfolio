@@ -3604,75 +3604,54 @@ if st.session_state.get("regenerate_request"):
 
         prompt = chat_rows[selected_user_index]["content"]
 
-checkpoint_start = None
+         prompt = chat_rows[selected_user_index]["content"]
+        selected_prompt = prompt
 
-matching_occurrences = 0
+        matching_occurrences = sum(
+            1
+            for idx in user_indices[:user_ordinal + 1]
+            if chat_rows[idx]["content"] == selected_prompt
+        )
 
-for idx in human_indices:
-    message = checkpoint_messages[idx]
+        checkpoint_start = None
+        found_occurrences = 0
 
-    content = (
-        message.get("content")
-        if isinstance(message, dict)
-        else getattr(message, "content", None)
-    )
+        for idx in human_indices:
+            message = checkpoint_messages[idx]
 
-selected_prompt = chat_rows[selected_user_index]["content"]
+            content = (
+                message.get("content")
+                if isinstance(message, dict)
+                else getattr(message, "content", None)
+            )
 
-matching_occurrences = sum(
-    1
-    for idx in user_indices[:user_ordinal + 1]
-    if chat_rows[idx]["content"] == selected_prompt
-)
+            matches = (
+                content == selected_prompt
+                if isinstance(content, str)
+                else isinstance(content, list) and selected_prompt in [
+                    item.get("text", "")
+                    for item in content
+                    if isinstance(item, dict) and item.get("type") == "text"
+                ]
+            )
 
-checkpoint_start = None
-found_occurrences = 0
+            if matches:
+                found_occurrences += 1
 
-for idx in human_indices:
-    message = checkpoint_messages[idx]
+                if found_occurrences == matching_occurrences:
+                    checkpoint_start = idx
+                    break
 
-    content = (
-        message.get("content")
-        if isinstance(message, dict)
-        else getattr(message, "content", None)
-    )
+        if checkpoint_start is None:
+            raise ValueError("Could not match this turn to checkpoint history.")
 
-    matches = (
-        content == selected_prompt
-        if isinstance(content, str)
-        else isinstance(content, list) and selected_prompt in [
-            item.get("text", "")
-            for item in content
-            if isinstance(item, dict) and item.get("type") == "text"
-        ]
-    )
-
-    if matches:
-        found_occurrences += 1
-
-        if found_occurrences == matching_occurrences:
-            checkpoint_start = idx
-            break
-
-if checkpoint_start is None:
-    raise ValueError("Could not match this turn to checkpoint history.")
-
-checkpoint_user = checkpoint_messages[checkpoint_start]
-
-if checkpoint_start is None:
-    raise ValueError(
-        "This message could not be found in checkpoint history."
-    )
-
-checkpoint_user = checkpoint_messages[checkpoint_start]
+        checkpoint_user = checkpoint_messages[checkpoint_start]
 
         checkpoint_content = (
             checkpoint_user.get("content")
             if isinstance(checkpoint_user, dict)
             else getattr(checkpoint_user, "content", None)
         )
-
-        prompt = chat_rows[selected_user_index]["content"]
 
         if isinstance(checkpoint_content, str):
             if (
