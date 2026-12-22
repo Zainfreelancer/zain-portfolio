@@ -3776,3 +3776,79 @@ if st.session_state.get("regenerate_request"):
                 st.error(f"Could not restore the original user message: {rollback_error}")
 
         st.error(f"Regeneration failed: {exc}")
+
+# --- AGENT CHAT ---
+chat_submission = st.chat_input(
+    "Ask CraftGPT...",
+    accept_file=True,
+    file_type=["jpg", "jpeg", "png"],
+    max_upload_size=20,
+    key="craftgpt_chat_input",
+)
+
+input_text = chat_submission.text if chat_submission else ""
+uploaded_image = (
+    chat_submission.files[0]
+    if chat_submission and chat_submission.files
+    else None
+)
+
+# --- IMAGE PROCESSING ---
+img_base64 = None
+image_preview = None
+
+if uploaded_image:
+    image = Image.open(uploaded_image).convert("RGB")
+    image_preview = image.copy()
+
+    buf = io.BytesIO()
+    image.save(buf, format="JPEG", quality=90)
+    img_base64 = base64.b64encode(buf.getvalue()).decode()
+
+if uploaded_image and not input_text.strip():
+    input_text = "Please analyze the attached image."
+
+
+# Intercept long pastes (e.g., if it's over 3000 characters)
+if input_text and len(input_text) > 3000:
+    saved_msg = save_long_text.invoke({"text": input_text})
+    input_text = (
+        f"I have pasted a very long text. I saved it to `pasted_text.txt`. "
+        f"Please use the `read_file` tool to read `pasted_text.txt` and answer my question. "
+        f"Here is my question/context: {input_text[:500]}..." 
+    )
+    st.toast("📄 Long text detected! Saved to workspace to prevent crashing.")
+
+# Suggested prompt logic
+if "suggested_prompt" in st.session_state:
+    input_text = st.session_state.suggested_prompt
+    del st.session_state.suggested_prompt
+
+
+if input_text:
+    prompt = input_text
+
+    if is_guest:
+        st.session_state.guest_messages.append({
+            "role": "user",
+            "content": prompt,
+            "image": img_base64
+        })
+    elif st.session_state.active_session_id:
+        save_message(st.session_state.active_session_id, "user", prompt, img_base64)
+
+        prior = load_messages(st.session_state.active_session_id)
+        if len(prior) == 1:
+            new_title = generate_session_title(prompt)
+            update_session_title(st.session_state.active_session_id, new_title)
+
+    with st.chat_message("user", avatar="👤"):
+        if image_preview is not None:
+            st.image(image_preview, width=260)
+        st.write(prompt)
+
+    with st.chat_message("assistant", avatar=SPARKLE_AVATAR):
+        if not (GROQ_KEY or OPENROUTER_KEY):
+            st.error("No API key configured. Add GROQ_API_KEY or OPENROUTER_API_KEY to secrets.")
+        else:
+            provider = model_mapping[selected_model_name]["provider"]
