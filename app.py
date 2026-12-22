@@ -226,19 +226,15 @@ st.markdown("""
             margin-top: -14px;
             margin-bottom: 14px;
         }
-        /* Hide action buttons until USER message is hovered */
-        div[data-testid="stChatMessage"]:has(
-            [data-testid="stChatMessageAvatar"] img[alt="👤"]
-        ) iframe {
+        /* Hide user message action iframe */
+        div[data-testid="stChatMessage"]:has(.user-message-marker) iframe {
             opacity: 0 !important;
             pointer-events: none !important;
             transition: opacity 0.18s ease !important;
-        }
+        } 
 
-        /* Reveal on hover */
-        div[data-testid="stChatMessage"]:has(
-            [data-testid="stChatMessageAvatar"] img[alt="👤"]
-        ):hover iframe {
+        /* Reveal actions when hovering over user message */
+        div[data-testid="stChatMessage"]:has(.user-message-marker):hover iframe {
             opacity: 1 !important;
             pointer-events: auto !important;
         }
@@ -3151,6 +3147,10 @@ if is_guest:
                             st.rerun()
 
             elif msg["role"] == "user":
+                st.markdown(
+                    '<div class="user-message-marker"></div>',
+                    unsafe_allow_html=True
+                )
                 render_copy_only(msg["content"], f"guest_user_{i}")
 
 elif st.session_state.active_session_id:
@@ -3198,10 +3198,11 @@ elif st.session_state.active_session_id:
                 
 
             elif msg["role"] == "user":
-                render_copy_only(
-                    msg["content"],
-                    f"user_message_{msg['id']}"
+                st.markdown(
+                    '<div class="user-message-marker"></div>',
+                    unsafe_allow_html=True
                 )
+                render_copy_only(msg["content"], f"user_message_{msg['id']}")
 
                 
 
