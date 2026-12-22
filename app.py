@@ -2973,6 +2973,10 @@ def render_response_actions(content, key):
 
             const utterance = new SpeechSynthesisUtterance(text);
 
+            utterance.rate = 0.9;
+            utterance.pitch = 1.0;
+            utterance.volume = 1.0;
+
             utterance.onend = () => {{
                 speakBtn.style.color = "#9CA3AF";
             }};
