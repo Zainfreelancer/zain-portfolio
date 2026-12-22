@@ -3637,7 +3637,7 @@ if st.session_state.get("regenerate_request"):
                             
         
 
-            if matches:
+        if matches:
                 found_occurrences += 1
 
                 if found_occurrences == matching_occurrences:
