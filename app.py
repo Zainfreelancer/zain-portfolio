@@ -3710,6 +3710,7 @@ if st.session_state.get("regenerate_request"):
                     (answer_index, response)
                 )
 
+        
         # 7. Save all regenerated and replayed answers
         if is_guest_regen:
             for answer_index, response in updated_responses:
@@ -3727,7 +3728,7 @@ if st.session_state.get("regenerate_request"):
                     "user_id", user_id
                 ).execute()
 
-                checkpoint_recovery_needed = False
+        checkpoint_recovery_needed = False
 
         st.success("Answer regenerated and later turns replayed.")
         st.rerun()
