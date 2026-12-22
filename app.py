@@ -3100,6 +3100,7 @@ elif st.session_state.active_session_id:
 
                 
 
+
 # --- REGENERATION PROCESSOR ---
 
 if st.session_state.get("regenerate_request"):
@@ -3113,32 +3114,30 @@ if st.session_state.get("regenerate_request"):
     checkpoint_recovery_needed = False
 
     try:
-        # Get the original user message
-        if regen_request["is_guest"]:
+        # 1. Load conversation and identify selected assistant message
+        is_guest_regen = regen_request["is_guest"]
+
+        if is_guest_regen:
+            chat_rows = st.session_state.guest_messages
             assistant_index = regen_request["assistant_index"]
-            messages = st.session_state.guest_messages
 
             if (
                 assistant_index <= 0
-                or assistant_index != len(messages) - 1
-                or messages[assistant_index]["role"] != "assistant"
-                or messages[assistant_index - 1]["role"] != "user"
+                or assistant_index >= len(chat_rows)
+                or chat_rows[assistant_index]["role"] != "assistant"
             ):
-                raise ValueError("Could not find the original user message.")
+                raise ValueError("Selected assistant message was not found.")
 
-            user_msg = messages[assistant_index - 1]
-            prompt = user_msg["content"]
-            original_image = user_msg.get("image")
-
+            assistant_id = None
             thread_key = f"guest-{st.session_state.guest_thread_id}"
 
         else:
             session_id = st.session_state.active_session_id
-            messages = load_messages(session_id)
+            chat_rows = load_messages(session_id)
 
             assistant_index = next(
                 (
-                    i for i, msg in enumerate(messages)
+                    i for i, msg in enumerate(chat_rows)
                     if msg["id"] == regen_request["assistant_id"]
                 ),
                 -1
@@ -3146,33 +3145,75 @@ if st.session_state.get("regenerate_request"):
 
             if (
                 assistant_index <= 0
-                or assistant_index != len(messages) - 1
-                or messages[assistant_index]["role"] != "assistant"
-                or messages[assistant_index - 1]["role"] != "user"
+                or chat_rows[assistant_index]["role"] != "assistant"
             ):
-                raise ValueError("Could not find the original user message.")
+                raise ValueError("Selected assistant message was not found.")
 
-            user_msg = messages[assistant_index - 1]
-            prompt = user_msg["content"]
-            original_image = user_msg.get("image_base64")
-
-            assistant_id = messages[assistant_index]["id"]
+            assistant_id = chat_rows[assistant_index]["id"]
             thread_key = f"{user_id}-{session_id}"
 
-        # Check API keys and image model
+        # 2. Find all user messages and their corresponding assistant answers
+        user_indices = [
+            i for i, msg in enumerate(chat_rows)
+            if msg["role"] == "user"
+        ]
+
+        turns = []
+
+        for user_index in user_indices:
+            next_user_index = next(
+                (
+                    j for j in user_indices
+                    if j > user_index
+                ),
+                len(chat_rows)
+            )
+
+            matching_assistant = next(
+                (
+                    j for j in range(user_index + 1, next_user_index)
+                    if chat_rows[j]["role"] == "assistant"
+                ),
+                None
+            )
+
+            if matching_assistant is not None:
+                turns.append((user_index, matching_assistant))
+
+        selected_turn = next(
+            (
+                i for i, (u, a) in enumerate(turns)
+                if a == assistant_index
+            ),
+            -1
+        )
+
+        if selected_turn == -1:
+            raise ValueError(
+                "Could not find the user message associated with this answer."
+            )
+
+        # 3. Check API keys and image requirements
         if not (GROQ_KEY or OPENROUTER_KEY):
             raise ValueError("No API key configured.")
 
         provider = model_mapping[selected_model_name]["provider"]
-
         vision_models = ["nvidia/nemotron-3.5-super-vl:free"]
 
-        if original_image and selected_model_id not in vision_models:
-            raise ValueError(
-                "Select NVIDIA Vision & Analysis to regenerate this image message."
+        for user_index, _ in turns[selected_turn:]:
+            image_data = (
+                chat_rows[user_index].get("image")
+                if is_guest_regen
+                else chat_rows[user_index].get("image_base64")
             )
 
-        # Build agent and checkpoint configuration
+            if image_data and selected_model_id not in vision_models:
+                raise ValueError(
+                    "Select NVIDIA Vision & Analysis to replay "
+                    "conversation turns containing images."
+                )
+
+        # 4. Build agent and retrieve checkpoint
         agent = build_agent(selected_model_id, provider)
 
         config = {
@@ -3181,29 +3222,32 @@ if st.session_state.get("regenerate_request"):
             }
         }
 
-        # Retrieve existing LangGraph conversation state
         state = agent.get_state(config)
         checkpoint_messages = state.values.get("messages", [])
         checkpoint_backup = list(checkpoint_messages)
 
-        # Find the latest user message in checkpoint history
-        last_user_index = -1
-
-        for i, message in enumerate(checkpoint_messages):
+        # Match the selected user turn to its human checkpoint message
+        human_indices = [
+            i for i, message in enumerate(checkpoint_messages)
             if (
                 getattr(message, "type", None) == "human"
                 or (
                     isinstance(message, dict)
                     and message.get("role") in ("user", "human")
                 )
-            ):
-                last_user_index = i
+            )
+        ]
 
-        
-        if last_user_index == -1:
-            raise ValueError("Could not find the original turn in checkpoint history.")
+        selected_user_index = turns[selected_turn][0]
+        user_ordinal = user_indices.index(selected_user_index)
 
-        checkpoint_user = checkpoint_messages[last_user_index]
+        if user_ordinal >= len(human_indices):
+            raise ValueError(
+                "Could not match this conversation turn to its checkpoint."
+            )
+
+        checkpoint_start = human_indices[user_ordinal]
+        checkpoint_user = checkpoint_messages[checkpoint_start]
 
         checkpoint_content = (
             checkpoint_user.get("content")
@@ -3211,10 +3255,12 @@ if st.session_state.get("regenerate_request"):
             else getattr(checkpoint_user, "content", None)
         )
 
+        prompt = chat_rows[selected_user_index]["content"]
+
         if isinstance(checkpoint_content, str):
             if checkpoint_content != prompt:
                 raise ValueError(
-                    "The latest checkpoint message doesn't match the displayed prompt."
+                    "The selected prompt does not match checkpoint history."
                 )
 
         elif isinstance(checkpoint_content, list):
@@ -3226,16 +3272,13 @@ if st.session_state.get("regenerate_request"):
 
             if prompt not in text_parts:
                 raise ValueError(
-                    "The checkpoint image message doesn't match the displayed prompt."
+                    "The selected image prompt does not match checkpoint history."
                 )
 
-
-        # Remove the latest user turn and its assistant/tool responses
-        messages_to_remove = checkpoint_messages[last_user_index:]
-
+        # 5. Remove the selected turn and everything after it
         removal_ids = []
 
-        for message in messages_to_remove:
+        for message in checkpoint_messages[checkpoint_start:]:
             message_id = (
                 message.get("id")
                 if isinstance(message, dict)
@@ -3243,7 +3286,9 @@ if st.session_state.get("regenerate_request"):
             )
 
             if not message_id:
-                raise ValueError("A checkpoint message is missing its ID.")
+                raise ValueError(
+                    "A checkpoint message is missing its ID."
+                )
 
             removal_ids.append(RemoveMessage(id=message_id))
 
@@ -3251,31 +3296,48 @@ if st.session_state.get("regenerate_request"):
             config,
             {"messages": removal_ids}
         )
+
         checkpoint_recovery_needed = True
 
-        # Rebuild the original user message, including its image if present
-        if original_image:
-            user_message = {
-                "role": "user",
-                "content": [
-                    {"type": "text", "text": prompt},
-                    {
-                        "type": "image_url",
-                        "image_url": {
-                            "url": f"data:image/jpeg;base64,{original_image}"
-                        }
-                    }
-                ]
-            }
-        else:
-            user_message = {
-                "role": "user",
-                "content": prompt
-            }
+        # 6. Regenerate selected turn and replay all later turns
+        updated_responses = []
 
-        # Run the agent again
-        with st.chat_message("assistant", avatar=SPARKLE_AVATAR):
-            with st.spinner("Regenerating response..."):
+        with st.spinner(
+            "Regenerating answer and replaying later conversation..."
+        ):
+            for user_index, answer_index in turns[selected_turn:]:
+
+                user_msg = chat_rows[user_index]
+                prompt = user_msg["content"]
+
+                original_image = (
+                    user_msg.get("image")
+                    if is_guest_regen
+                    else user_msg.get("image_base64")
+                )
+
+                if original_image:
+                    user_message = {
+                        "role": "user",
+                        "content": [
+                            {"type": "text", "text": prompt},
+                            {
+                                "type": "image_url",
+                                "image_url": {
+                                    "url": (
+                                        f"data:image/jpeg;base64,"
+                                        f"{original_image}"
+                                    )
+                                }
+                            }
+                        ]
+                    }
+                else:
+                    user_message = {
+                        "role": "user",
+                        "content": prompt
+                    }
+
                 handler = StreamlitLanggraphHandler(
                     container=st.container(),
                     expand_new_thoughts=True,
@@ -3289,48 +3351,57 @@ if st.session_state.get("regenerate_request"):
                     config=config
                 )
 
-                st.write(response)
+                updated_responses.append(
+                    (answer_index, response)
+                )
 
-                # Replace the old response instead of appending another one
-                if regen_request["is_guest"]:
-                    st.session_state.guest_messages[assistant_index]["content"] = response
+        # 7. Save all regenerated and replayed answers
+        if is_guest_regen:
+            for answer_index, response in updated_responses:
+                st.session_state.guest_messages[answer_index]["content"] = response
 
-                else:
-                    supabase.table("chat_messages").update(
-                        {"content": response}
-                    ).eq("id", assistant_id).eq(
-                        "session_id", session_id
-                    ).eq(
-                        "user_id", user_id
-                    ).execute()
+        else:
+            for answer_index, response in updated_responses:
+                target_id = chat_rows[answer_index]["id"]
 
-                
+                supabase.table("chat_messages").update(
+                    {"content": response}
+                ).eq("id", target_id).eq(
+                    "session_id", session_id
+                ).eq(
+                    "user_id", user_id
+                ).execute()
 
-                checkpoint_recovery_needed = False
+        checkpoint_recovery_needed = False
 
-                st.rerun()
+        st.success("Answer regenerated and later turns replayed.")
+        st.rerun()
 
     except Exception as exc:
 
         if (
-                checkpoint_recovery_needed
-                and agent is not None
-                and config is not None
-                and checkpoint_backup is not None
-            ):
-                try:
-                    agent.update_state(
-                        config,
-                        {"messages": checkpoint_backup}
-                    )   
-                    st.warning("The original conversation checkpoint was restored.")
+            checkpoint_recovery_needed
+            and agent is not None
+            and config is not None
+            and checkpoint_backup is not None
+        ):
+            try:
+                agent.update_state(
+                    config,
+                    {"messages": checkpoint_backup}
+                )
 
-                except Exception as recovery_error:
-                    st.error(
-                        f"Automatic checkpoint recovery failed: {recovery_error}"
-                    )
+                st.warning(
+                    "The original conversation checkpoint was restored."
+                )
+
+            except Exception as recovery_error:
+                st.error(
+                    f"Automatic checkpoint recovery failed: {recovery_error}"
+                )
 
         st.error(f"Regeneration failed: {exc}")
+
 
 
 
