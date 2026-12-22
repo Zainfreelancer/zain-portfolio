@@ -3589,6 +3589,10 @@ if st.session_state.get("regenerate_request"):
 
         selected_user_index = turns[selected_turn][0]
         user_ordinal = user_indices.index(selected_user_index)
+        st.write("Chat user count:", len(user_indices))
+        st.write("Checkpoint human count:", len(human_indices))
+        st.write("Selected user ordinal:", user_ordinal)
+        st.write("Checkpoint thread:", thread_key)
 
         if user_ordinal >= len(human_indices):
             raise ValueError(
