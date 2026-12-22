@@ -891,6 +891,13 @@ def _run_suggestion(text):
     st.session_state.suggested_prompt = text
     st.rerun()
 
+# --- MESSAGE EDIT STATE ---
+if "editing_message" not in st.session_state:
+    st.session_state.editing_message = None
+
+if "edit_request" not in st.session_state:
+    st.session_state.edit_request = None
+
 # --- SESSION BOOTSTRAP ---
 if is_guest:
     st.session_state.active_session_id = None
@@ -3012,6 +3019,7 @@ def render_response_actions(content, key):
 
 
 
+
 def render_copy_only(content, key):
     encoded = base64.b64encode(
         str(content).encode("utf-8")
@@ -3045,30 +3053,11 @@ def render_copy_only(content, key):
                     <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>
                 </svg>
             </button>
-
-            <button id="edit_{button_id}"
-                title="Edit message"
-                style="
-                    background:transparent;
-                    border:none;
-                    padding:5px;
-                    color:#9CA3AF;
-                    cursor:pointer;
-                ">
-                <svg width="17" height="17" viewBox="0 0 24 24"
-                    fill="none" stroke="currentColor"
-                    stroke-width="1.8" stroke-linecap="round"
-                    stroke-linejoin="round">
-                    <path d="M12 20h9"/>
-                    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/>
-                </svg>
-            </button>
         </div>
 
         <script>
         const encoded = "{encoded}";
         const copyBtn = document.getElementById("copy_{button_id}");
-        const editBtn = document.getElementById("edit_{button_id}");
 
         const bytes = Uint8Array.from(
             atob(encoded), c => c.charCodeAt(0)
@@ -3084,19 +3073,12 @@ def render_copy_only(content, key):
                 copyBtn.title = "Copy failed";
             }}
         }};
-
-        editBtn.onclick = function() {{
-            window.parent.postMessage({{
-                type: "craftgpt_edit",
-                key: "{button_id}",
-                content: content
-            }}, "*");
-        }};
         </script>
         """,
         height=36,
         scrolling=False
     )
+
 
 
 
@@ -3117,7 +3099,59 @@ if is_guest:
                     unsafe_allow_html=True
                 )
 
-            st.write(msg["content"])
+            
+            editing = st.session_state.editing_message
+
+            if (
+                msg["role"] == "user"
+                and editing
+                and editing.get("is_guest") is True
+                and editing.get("index") == i
+            ):
+                with st.form(key=f"edit_guest_form_{i}"):
+
+                    edited_content = st.text_area(
+                        "Edit your message",
+                        value=msg["content"],
+                        height=120,
+                        key=f"edit_guest_text_{i}"
+                    )
+
+                    col_save, col_cancel = st.columns(2)
+
+                    with col_save:
+                        save_edit = st.form_submit_button(
+                            "Save",
+                            type="primary",
+                            use_container_width=True
+                        )
+
+                    with col_cancel:
+                        cancel_edit = st.form_submit_button(
+                            "Cancel",
+                            use_container_width=True
+                        )
+
+                    if save_edit:
+                        if not edited_content.strip():
+                            st.warning("Message cannot be empty.")
+                        else:
+                            st.session_state.edit_request = {
+                                "is_guest": True,
+                                "index": i,
+                                "content": edited_content
+                            }
+
+                            st.session_state.editing_message = None
+                            st.rerun()
+
+                    if cancel_edit:
+                        st.session_state.editing_message = None
+                        st.rerun()
+
+            else:
+                st.write(msg["content"])
+
 
             if msg["role"] == "assistant":
                 col_actions, col_regen, col_spacer = st.columns(
@@ -3151,7 +3185,27 @@ if is_guest:
                     '<div class="user-message-marker"></div>',
                     unsafe_allow_html=True
                 )
-                render_copy_only(msg["content"], f"guest_user_{i}")
+                col_copy, col_edit, col_spacer = st.columns(
+                    [0.08, 0.08, 0.84],
+                    vertical_alignment="center",
+                    gap="small"
+                )
+
+                with col_copy:
+                    render_copy_only(msg["content"], f"guest_user_{i}")
+
+                with col_edit:
+                    if st.button(
+                        "✎",
+                        key=f"edit_guest_{i}",
+                        help="Edit message",
+                        type="tertiary"
+                    ):
+                        st.session_state.editing_message = {
+                            "is_guest": True,
+                            "index": i
+                        }
+                        st.rerun()
 
 elif st.session_state.active_session_id:
     chat_messages = load_messages(st.session_state.active_session_id)
@@ -3167,7 +3221,59 @@ elif st.session_state.active_session_id:
                     unsafe_allow_html=True
                 )
 
-            st.write(msg["content"])
+            
+            editing = st.session_state.editing_message
+
+            if (
+                msg["role"] == "user"
+                and editing
+                and editing.get("is_guest") is False
+                and editing.get("id") == msg["id"]
+            ):
+                with st.form(key=f"edit_user_form_{msg['id']}"):
+
+                    edited_content = st.text_area(
+                        "Edit your message",
+                        value=msg["content"],
+                        height=120,
+                        key=f"edit_user_text_{msg['id']}"
+                    )
+
+                    col_save, col_cancel = st.columns(2)
+
+                    with col_save:
+                        save_edit = st.form_submit_button(
+                            "Save",
+                            type="primary",
+                            use_container_width=True
+                        )
+
+                    with col_cancel:
+                        cancel_edit = st.form_submit_button(
+                            "Cancel",
+                            use_container_width=True
+                        )
+
+                    if save_edit:
+                        if not edited_content.strip():
+                            st.warning("Message cannot be empty.")
+                        else:
+                            st.session_state.edit_request = {
+                                "is_guest": False,
+                                "id": msg["id"],
+                                "content": edited_content
+                            }
+
+                            st.session_state.editing_message = None
+                            st.rerun()
+
+                    if cancel_edit:
+                        st.session_state.editing_message = None
+                        st.rerun()
+
+            else:
+                st.write(msg["content"])
+
 
             if msg["role"] == "assistant":
                 
@@ -3202,9 +3308,146 @@ elif st.session_state.active_session_id:
                     '<div class="user-message-marker"></div>',
                     unsafe_allow_html=True
                 )
-                render_copy_only(msg["content"], f"user_message_{msg['id']}")
+                col_copy, col_edit, col_spacer = st.columns(
+                    [0.08, 0.08, 0.84],
+                    vertical_alignment="center",
+                    gap="small"
+                )
 
-                
+                with col_copy:
+                    render_copy_only(
+                        msg["content"],
+                        f"user_message_{msg['id']}"
+                    )
+
+                with col_edit:
+                    if st.button(
+                        "✎",
+                        key=f"edit_user_{msg['id']}",
+                        help="Edit message",
+                        type="tertiary"
+                    ):
+                        st.session_state.editing_message = {
+                            "is_guest": False,
+                            "id": msg["id"]
+                        }
+                        st.rerun()
+
+
+ 
+# --- EDIT MESSAGE PROCESSOR ---
+
+if st.session_state.get("edit_request"):
+
+    edit_request = st.session_state.edit_request
+    del st.session_state.edit_request
+
+    try:
+        is_guest_edit = edit_request["is_guest"]
+
+        if is_guest_edit:
+            chat_rows = st.session_state.guest_messages
+            user_index = edit_request["index"]
+
+            if (
+                user_index < 0
+                or user_index >= len(chat_rows)
+                or chat_rows[user_index]["role"] != "user"
+            ):
+                raise ValueError("Selected user message was not found.")
+
+            # Find the assistant response belonging to this user message
+            next_user = next(
+                (
+                    j for j in range(user_index + 1, len(chat_rows))
+                    if chat_rows[j]["role"] == "user"
+                ),
+                len(chat_rows)
+            )
+
+            assistant_index = next(
+                (
+                    j for j in range(user_index + 1, next_user)
+                    if chat_rows[j]["role"] == "assistant"
+                ),
+                None
+            )
+
+            if assistant_index is None:
+                raise ValueError("No corresponding assistant response found.")
+
+            original_content = chat_rows[user_index]["content"]
+
+            chat_rows[user_index]["content"] = edit_request["content"]
+
+            st.session_state.regenerate_request = {
+                "is_guest": True,
+                "assistant_index": assistant_index,
+                "is_edit": True,
+                "edited_user_index": user_index,
+                "original_content": original_content
+            }
+
+        else:
+            session_id = st.session_state.active_session_id
+            chat_rows = load_messages(session_id)
+
+            user_index = next(
+                (
+                    i for i, msg in enumerate(chat_rows)
+                    if msg["id"] == edit_request["id"]
+                    and msg["role"] == "user"
+                ),
+                -1
+            )
+
+            if user_index == -1:
+                raise ValueError("Selected user message was not found.")
+
+            next_user = next(
+                (
+                    j for j in range(user_index + 1, len(chat_rows))
+                    if chat_rows[j]["role"] == "user"
+                ),
+                len(chat_rows)
+            )
+
+            assistant_index = next(
+                (
+                    j for j in range(user_index + 1, next_user)
+                    if chat_rows[j]["role"] == "assistant"
+                ),
+                None
+            )
+
+            if assistant_index is None:
+                raise ValueError("No corresponding assistant response found.")
+
+            original_content = chat_rows[user_index]["content"]
+
+            supabase.table("chat_messages").update(
+                {"content": edit_request["content"]}
+            ).eq(
+                "id", edit_request["id"]
+            ).eq(
+                "session_id", session_id
+            ).eq(
+                "user_id", user_id
+            ).execute()
+
+            st.session_state.regenerate_request = {
+                "is_guest": False,
+                "assistant_id": chat_rows[assistant_index]["id"],
+                "is_edit": True,
+                "edited_user_id": edit_request["id"],
+                "original_content": original_content
+            }
+
+        st.rerun()
+
+    except Exception as exc:
+        st.error(f"Could not edit message: {exc}")
+               
 
 
 # --- REGENERATION PROCESSOR ---
@@ -3364,7 +3607,10 @@ if st.session_state.get("regenerate_request"):
         prompt = chat_rows[selected_user_index]["content"]
 
         if isinstance(checkpoint_content, str):
-            if checkpoint_content != prompt:
+            if (
+                checkpoint_content != prompt
+                and not regen_request.get("is_edit", False)
+            ):
                 raise ValueError(
                     "The selected prompt does not match checkpoint history."
                 )
@@ -3376,7 +3622,10 @@ if st.session_state.get("regenerate_request"):
                 if isinstance(item, dict) and item.get("type") == "text"
             ]
 
-            if prompt not in text_parts:
+            if (
+                prompt not in text_parts
+                and not regen_request.get("is_edit", False)
+            ):
                 raise ValueError(
                     "The selected image prompt does not match checkpoint history."
                 )
@@ -3478,7 +3727,7 @@ if st.session_state.get("regenerate_request"):
                     "user_id", user_id
                 ).execute()
 
-        checkpoint_recovery_needed = False
+                checkpoint_recovery_needed = False
 
         st.success("Answer regenerated and later turns replayed.")
         st.rerun()
@@ -3496,180 +3745,33 @@ if st.session_state.get("regenerate_request"):
                     config,
                     {"messages": checkpoint_backup}
                 )
-
-                st.warning(
-                    "The original conversation checkpoint was restored."
-                )
+                st.warning("The original conversation checkpoint was restored.")
 
             except Exception as recovery_error:
                 st.error(
                     f"Automatic checkpoint recovery failed: {recovery_error}"
                 )
 
+        if regen_request.get("is_edit", False):
+            try:
+                original_content = regen_request["original_content"]
+
+                if is_guest_regen:
+                    edited_index = regen_request["edited_user_index"]
+                    st.session_state.guest_messages[edited_index]["content"] = original_content
+
+                else:
+                    edited_user_id = regen_request["edited_user_id"]
+
+                    supabase.table("chat_messages").update(
+                        {"content": original_content}
+                    ).eq("id", edited_user_id).eq(
+                        "session_id", session_id
+                    ).eq("user_id", user_id).execute()
+
+                st.warning("The original user message was restored.")
+
+            except Exception as rollback_error:
+                st.error(f"Could not restore the original user message: {rollback_error}")
+
         st.error(f"Regeneration failed: {exc}")
-
-
-
-
-# --- DIRECT IMAGE GENERATION (BYPASSES AGENT) ---
-if "direct_image_prompt" in st.session_state:
-    img_prompt = st.session_state.direct_image_prompt
-    del st.session_state.direct_image_prompt
-    
-    with st.chat_message("user", avatar="👤"):
-        st.write(f"Draw: {img_prompt}")
-        
-    with st.chat_message("assistant", avatar=SPARKLE_AVATAR):
-        with st.spinner("Generating image... (takes 3-5 seconds)"):
-            img_markdown = generate_image.invoke({"prompt": img_prompt}) 
-            st.markdown(img_markdown)
-            
-    if not is_guest and st.session_state.active_session_id:
-        save_message(st.session_state.active_session_id, "assistant", f"[Generated Image: {img_prompt}]")
-
-
-
-# --- AGENT CHAT ---
-chat_submission = st.chat_input(
-    "Ask CraftGPT...",
-    accept_file=True,
-    file_type=["jpg", "jpeg", "png"],
-    max_upload_size=20,
-    key="craftgpt_chat_input",
-)
-
-input_text = chat_submission.text if chat_submission else ""
-uploaded_image = (
-    chat_submission.files[0]
-    if chat_submission and chat_submission.files
-    else None
-)
-
-# --- IMAGE PROCESSING ---
-img_base64 = None
-image_preview = None
-
-if uploaded_image:
-    image = Image.open(uploaded_image).convert("RGB")
-    image_preview = image.copy()
-
-    buf = io.BytesIO()
-    image.save(buf, format="JPEG", quality=90)
-    img_base64 = base64.b64encode(buf.getvalue()).decode()
-
-if uploaded_image and not input_text.strip():
-    input_text = "Please analyze the attached image."
-
-
-# Intercept long pastes (e.g., if it's over 3000 characters)
-if input_text and len(input_text) > 3000:
-    saved_msg = save_long_text.invoke({"text": input_text})
-    input_text = (
-        f"I have pasted a very long text. I saved it to `pasted_text.txt`. "
-        f"Please use the `read_file` tool to read `pasted_text.txt` and answer my question. "
-        f"Here is my question/context: {input_text[:500]}..." 
-    )
-    st.toast("📄 Long text detected! Saved to workspace to prevent crashing.")
-
-# Suggested prompt logic
-if "suggested_prompt" in st.session_state:
-    input_text = st.session_state.suggested_prompt
-    del st.session_state.suggested_prompt
-
-
-if input_text:
-    prompt = input_text
-
-    if is_guest:
-        st.session_state.guest_messages.append({
-            "role": "user",
-            "content": prompt,
-            "image": img_base64
-        })
-    elif st.session_state.active_session_id:
-        save_message(st.session_state.active_session_id, "user", prompt, img_base64)
-
-        prior = load_messages(st.session_state.active_session_id)
-        if len(prior) == 1:
-            new_title = generate_session_title(prompt)
-            update_session_title(st.session_state.active_session_id, new_title)
-
-    with st.chat_message("user", avatar="👤"):
-        if image_preview is not None:
-            st.image(image_preview, width=260)
-        st.write(prompt)
-
-    with st.chat_message("assistant", avatar=SPARKLE_AVATAR):
-        if not (GROQ_KEY or OPENROUTER_KEY):
-            st.error("No API key configured. Add GROQ_API_KEY or OPENROUTER_API_KEY to secrets.")
-        else:
-            provider = model_mapping[selected_model_name]["provider"]
-
-            try:
-                agent = build_agent(selected_model_id, provider)
-            except Exception as e:
-                st.error(f"Could not initialize agent: {e}")
-                st.stop()
-
-            handler = StreamlitLanggraphHandler(
-                container=st.container(),
-                expand_new_thoughts=True,
-                show_tool_calls=True,
-                show_tool_results=True
-            )
-
-            vision_models = ["nvidia/nemotron-3.5-super-vl:free"]
-
-            if img_base64 and selected_model_id not in vision_models:
-                st.warning(
-                    "Please select NVIDIA Vision & Analysis "
-                    "to analyze uploaded images."
-                )
-                st.stop()
-
-            try:
-                if img_base64:
-                    user_message = {
-                        "role": "user",
-                        "content": [
-                            {"type": "text", "text": prompt},
-                            {
-                                "type": "image_url",
-                                "image_url": {
-                                    "url": f"data:image/jpeg;base64,{img_base64}"
-                                }
-                            }
-                        ]
-                    }
-                else:
-                    user_message = {"role": "user", "content": prompt}
-
-                if is_guest:
-                    thread_key = f"guest-{st.session_state.guest_thread_id}"
-                else:
-                    thread_key = f"{user_id}-{st.session_state.active_session_id}"
-
-                response = handler.invoke(
-                    agent=agent,
-                    input={"messages": [user_message]},
-                    config={"configurable": {"thread_id": thread_key}}
-                )
-
-                st.write(response)
-
-                if is_guest:
-                    st.session_state.guest_messages.append({
-                        "role": "assistant",
-                        "content": response
-                    })
-                elif st.session_state.active_session_id:
-                    save_message(
-                        st.session_state.active_session_id,
-                        "assistant",
-                        response
-                    )
-
-                st.rerun()
-
-            except Exception as exc:
-                st.error(f"Agent error: {exc}")
