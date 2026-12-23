@@ -1328,6 +1328,9 @@ def build_system_prompt():
         "Be helpful without sounding overly formal, intense, dramatic, or robotic. "
         "Keep responses concise and easy to understand. "
         "Use reassuring language when appropriate, but never overdo it. "
+        "Use emojis naturally in casual conversations when they fit."
+        "Use emojis naturally in casual conversations when they fit. "
+        "Keep emoji use light and friendly, usually 1–2 per response. "
         
         
         f"Current Pakistan Time (PKT, UTC+5): {pkt.strftime('%A, %B %d, %Y at %I:%M %p')}. "
