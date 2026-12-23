@@ -226,18 +226,20 @@ st.markdown("""
             margin-top: -14px;
             margin-bottom: 14px;
         }
-        /* Hide user message action iframe */
-        div[data-testid="stChatMessage"]:has(.user-message-marker) iframe {
-            opacity: 0 !important;
-            pointer-events: none !important;
-            transition: opacity 0.18s ease !important;
-        } 
+        /* Hide user message actions by default */
+div[data-testid="stChatMessage"]:has(.user-message-marker) iframe,
+div[data-testid="stChatMessage"]:has(.user-message-marker) div[data-testid="stButton"] {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transition: opacity 0.18s ease !important;
+}
 
-        /* Reveal actions when hovering over user message */
-        div[data-testid="stChatMessage"]:has(.user-message-marker):hover iframe {
-            opacity: 1 !important;
-            pointer-events: auto !important;
-        }
+/* Reveal both actions on hover */
+div[data-testid="stChatMessage"]:has(.user-message-marker):hover iframe,
+div[data-testid="stChatMessage"]:has(.user-message-marker):hover div[data-testid="stButton"] {
+    opacity: 1 !important;
+    pointer-events: auto !important;
+}
 
 
         </style>
@@ -3572,10 +3574,7 @@ if st.session_state.get("regenerate_request"):
         }
 
         state = agent.get_state(config)
-        st.write("Checkpoint exists:", bool(state.values))
-        st.write("Checkpoint values:", list(state.values.keys()))
-        st.write("Checkpoint next:", state.next)
-        st.write("Checkpoint config:", state.config)
+        
         checkpoint_messages = state.values.get("messages", [])
         checkpoint_backup = list(checkpoint_messages)
 
@@ -3593,10 +3592,7 @@ if st.session_state.get("regenerate_request"):
 
         selected_user_index = turns[selected_turn][0]
         user_ordinal = user_indices.index(selected_user_index)
-        st.write("Chat user count:", len(user_indices))
-        st.write("Checkpoint human count:", len(human_indices))
-        st.write("Selected user ordinal:", user_ordinal)
-        st.write("Checkpoint thread:", thread_key)
+        
 
         
 
