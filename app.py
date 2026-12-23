@@ -3616,7 +3616,7 @@ if st.session_state.get("regenerate_request"):
         checkpoint_start = None
         found_occurrences = 0
 
-         for idx in human_indices:
+        for idx in human_indices:
             message = checkpoint_messages[idx]
 
             content = (
