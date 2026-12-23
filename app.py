@@ -3616,32 +3616,31 @@ if st.session_state.get("regenerate_request"):
         checkpoint_start = None
         found_occurrences = 0
 
-        for idx in human_indices:
+         for idx in human_indices:
             message = checkpoint_messages[idx]
 
-        content = (
-            message.get("content")
-            if isinstance(message, dict)
-            else getattr(message, "content", None)
-        )
+            content = (
+                message.get("content")
+                if isinstance(message, dict)
+                else getattr(message, "content", None)
+            )
 
-        matches = (
-            content == selected_prompt
-            if isinstance(content, str)
-            else isinstance(content, list) and selected_prompt in [
-                item.get("text", "")
-                for item in content
-                if isinstance(item, dict) and item.get("type") == "text"
-            ]
-        )
-                            
-        
+            matches = (
+                content == selected_prompt
+                if isinstance(content, str)
+                else isinstance(content, list) and selected_prompt in [
+                    item.get("text", "")
+                    for item in content
+                    if isinstance(item, dict) and item.get("type") == "text"
+                ]
+            )
 
-        if matches:
-            found_occurrences += 1
-            if found_occurrences == matching_occurrences:
-                checkpoint_start = idx
-                
+            if matches:
+                found_occurrences += 1
+
+                if found_occurrences == matching_occurrences:
+                    checkpoint_start = idx
+                    break
 
         if checkpoint_start is None:
             raise ValueError("Could not match this turn to checkpoint history.")
