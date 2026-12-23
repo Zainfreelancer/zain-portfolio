@@ -9,6 +9,7 @@ import hashlib
 import secrets
 from datetime import datetime, timedelta, timezone
 
+
 import streamlit as st
 
 
@@ -242,7 +243,7 @@ div[data-testid="stChatMessage"]:has(.user-message-marker):hover div[data-testid
 }
 
 
-        </style>
+
 
 
         
@@ -271,6 +272,8 @@ if "message_feedback" not in st.session_state:
     st.session_state.message_feedback = {}
 if "regenerate_request" not in st.session_state:
     st.session_state.regenerate_request = None
+if "stop_generation" not in st.session_state:
+    st.session_state.stop_generation = False
 
 # --- API KEYS ---
 OPENROUTER_KEY = st.secrets.get("OPENROUTER_API_KEY") or os.getenv("OPENROUTER_API_KEY")
@@ -3829,6 +3832,7 @@ if st.session_state.get("regenerate_request"):
 
         st.error(f"Regeneration failed: {exc}")
 
+
 # --- AGENT CHAT ---
 chat_submission = st.chat_input(
     "Ask CraftGPT...",
@@ -3836,6 +3840,7 @@ chat_submission = st.chat_input(
     file_type=["jpg", "jpeg", "png"],
     max_upload_size=20,
     key="craftgpt_chat_input",
+    submit_mode="stop",
 )
 
 input_text = chat_submission.text if chat_submission else ""
