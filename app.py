@@ -227,7 +227,7 @@ st.markdown("""
             margin-top: -14px;
             margin-bottom: 14px;
         }
-        /* Hide user message actions by default */
+        /* Desktop: hide until hover */
 div[data-testid="stChatMessage"]:has(.user-message-marker) iframe,
 div[data-testid="stChatMessage"]:has(.user-message-marker) div[data-testid="stButton"] {
     opacity: 0 !important;
@@ -235,14 +235,22 @@ div[data-testid="stChatMessage"]:has(.user-message-marker) div[data-testid="stBu
     transition: opacity 0.18s ease !important;
 }
 
-/* Reveal both actions on hover */
+/* Desktop: reveal on hover */
 div[data-testid="stChatMessage"]:has(.user-message-marker):hover iframe,
 div[data-testid="stChatMessage"]:has(.user-message-marker):hover div[data-testid="stButton"] {
     opacity: 1 !important;
     pointer-events: auto !important;
 }
 
-
+/* Touch devices: always visible */
+@media (hover: none), (pointer: coarse) {
+    div[data-testid="stChatMessage"]:has(.user-message-marker) iframe,
+    div[data-testid="stChatMessage"]:has(.user-message-marker) div[data-testid="stButton"] {
+        opacity: 1 !important;
+        pointer-events: auto !important;
+        visibility: visible !important;
+    }
+}
 
 
 
