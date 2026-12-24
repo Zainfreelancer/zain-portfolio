@@ -3991,6 +3991,8 @@ if input_text:
                         response
                     )
 
+                st.rerun()
+
             except Exception as exc:
                 st.error(f"Agent error: {exc}")
 
