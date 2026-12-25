@@ -1008,13 +1008,7 @@ def serper_search(query):
     except Exception as e:
         return f"Serper search failed: {e}"
 
-# --- TEMPORARY SERPER TEST ---
-if SERPER_KEY:
-    test = serper_search("NASA latest exoplanet discoveries 2026")
-    st.write("SERPER TEST")
-    st.code(test[:3000])
-else:
-    st.error("SERPER_API_KEY is missing!")
+
 
 
 
@@ -1103,13 +1097,7 @@ def firecrawl_search(query):
     except Exception as e:
         return f"Firecrawl search failed: {type(e).__name__}: {e}"
 
-# TEMPORARY FIRECRAWL V2 TEST
-if FIRECRAWL_KEY:
-    result = firecrawl_search("NASA exoplanet discoveries December 2026")
-    st.write("FIRECRAWL V2 TEST")
-    st.code(result[:5000])
-else:
-    st.error("FIRECRAWL_API_KEY is missing!")
+
 
 
 
@@ -1411,6 +1399,46 @@ def planet_riseset(planet: str) -> str:
     """Calculate planet rise/set times for Islamabad."""
     return get_planet_riseset(planet)
 
+@tool
+def verify_evidence(claim: str) -> str:
+    """
+    Check a factual claim against independently retrieved web evidence.
+    Classify the evidence as SUPPORTED, CONFLICTING, or UNVERIFIED.
+    """
+
+    if not claim.strip():
+        return "UNVERIFIED: No claim was provided."
+
+    search_results = internet_search(claim)
+
+    if (
+        "Both search providers failed." in search_results
+        or "No search results." in search_results
+    ):
+        return (
+            "UNVERIFIED: Search failed or returned no usable evidence.\n"
+            + search_results
+        )
+
+    page_results = deep_scrape(claim)
+
+    return (
+        "EVIDENCE FOR CLAIM VERIFICATION\n\n"
+        f"CLAIM: {claim}\n\n"
+        "SEARCH RESULTS:\n"
+        f"{search_results[:5000]}\n\n"
+        "RETRIEVED PAGE CONTENT:\n"
+        f"{page_results[:9000]}\n\n"
+        "ASSESSMENT INSTRUCTIONS:\n"
+        "Compare the claim with the retrieved evidence.\n"
+        "Return exactly one primary status:\n"
+        "SUPPORTED, CONFLICTING, or UNVERIFIED.\n"
+        "Explain which evidence supports your assessment.\n"
+        "Do not treat search-result snippets as definitive proof.\n"
+        "Do not invent sources or facts.\n"
+        "If evidence is insufficient or contradictory, say so."
+    )
+
 
 # --- SUB-AGENT ---
 def create_research_subagent():
@@ -1435,7 +1463,7 @@ def delegate_research(query: str) -> str:
         return result["messages"][-1].content
     except Exception as e: return f"Research delegation failed: {e}"
 
-agent_tools = [internet_search, deep_scrape, astronomy_data, planet_riseset,
+agent_tools = [internet_search, deep_scrape, astronomy_data, planet_riseset, verify_evidence,
                run_python, read_file, write_file, edit_file, list_files, 
                delegate_research, generate_image, save_long_text]
 
