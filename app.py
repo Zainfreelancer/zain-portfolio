@@ -3943,15 +3943,15 @@ if input_text:
                                     ]
                                 }
                             ]
-                        },
-                        timeout=120
+                    },
+                    timeout=120
                 )
 
-                if not response_data.ok:
-                    st.error(f"NVIDIA API error: {response_data.text}")
-                    st.stop()
+                    if not response_data.ok:
+                        st.error(f"NVIDIA API error: {response_data.text}")
+                        st.stop()
 
-                response = response_data.json()["choices"][0]["message"]["content"]
+                    response = response_data.json()["choices"][0]["message"]["content"]
 
                 else:
                         # --- EXISTING GROQ / LANGGRAPH TEXT AGENT ---
