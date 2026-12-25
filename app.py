@@ -3964,6 +3964,10 @@ if input_text:
                             timeout=120
                         )
 
+                        if not mistral_response.ok:
+                            st.error(f"Mistral API error: {mistral_response.text}")
+                            st.stop()
+
                         mistral_response.raise_for_status()
                         response = mistral_response.json()["choices"][0]["message"]["content"]
 
