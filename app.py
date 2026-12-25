@@ -3915,9 +3915,9 @@ if input_text:
             st.image(image_preview, width=260)
         st.write(prompt)
 
-            with st.chat_message("assistant", avatar=SPARKLE_AVATAR):
-                try:
-                    if img_base64:
+        with st.chat_message("assistant", avatar=SPARKLE_AVATAR):
+            try:
+                if img_base64:
                         # --- MISTRAL IMAGE ANALYSIS ---
                                                
                         api_key = st.secrets.get("MISTRAL_API_KEY")
