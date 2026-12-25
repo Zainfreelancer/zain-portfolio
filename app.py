@@ -1474,6 +1474,11 @@ def text_model_input_hook(state):
 
         cleaned_messages.append(message)
 
+    st.write(
+        "DEBUG — Hook output:",
+        [(type(m.content).__name__) for m in cleaned_messages]
+    )
+
     return {"llm_input_messages": cleaned_messages}
 
 
