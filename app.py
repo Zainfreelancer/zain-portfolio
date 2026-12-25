@@ -1359,6 +1359,46 @@ def build_system_prompt():
         "Never write essays."
     )
 
+def text_model_input_hook(state):
+    cleaned_messages = []
+
+    for message in state["messages"]:
+        content = getattr(message, "content", None)
+
+        if isinstance(content, list):
+            text_parts = [
+                item.get("text", "")
+                for item in content
+                if isinstance(item, dict)
+                and item.get("type") == "text"
+            ]
+
+            has_image = any(
+                isinstance(item, dict)
+                and item.get("type") in (
+                    "image_url", "image", "input_image"
+                )
+                for item in content
+            )
+
+            cleaned_content = "\n".join(text_parts)
+
+            if has_image:
+                cleaned_content += (
+                    "\n[An earlier image was attached, "
+                    "but this model cannot view it.]"
+                )
+
+            message = message.model_copy(
+                update={"content": cleaned_content}
+            )
+
+        cleaned_messages.append(message)
+
+    return {"llm_input_messages": cleaned_messages}
+
+
+
 def build_agent(model_id, provider):
     attempts = [(provider, model_id)] + [
         x for x in FALLBACK_CHAIN if x != (provider, model_id)
@@ -1373,6 +1413,7 @@ def build_agent(model_id, provider):
                 agent_tools,
                 checkpointer=checkpointer,
                 prompt=build_system_prompt(),
+                pre_model_hook=text_model_input_hook,
             )
 
             if (prov, mid) != (provider, model_id):
