@@ -1437,6 +1437,7 @@ def build_system_prompt():
         "Never write essays."
     )
 
+
 def text_model_input_hook(state):
     cleaned_messages = []
 
@@ -1444,28 +1445,28 @@ def text_model_input_hook(state):
         content = getattr(message, "content", None)
 
         if isinstance(content, list):
-            text_parts = [
-                item.get("text", "")
-                for item in content
-                if isinstance(item, dict)
-                and item.get("type") == "text"
-            ]
+            text_parts = []
 
-            has_image = any(
-                isinstance(item, dict)
-                and item.get("type") in (
-                    "image_url", "image", "input_image"
-                )
-                for item in content
+            for item in content:
+                if isinstance(item, str):
+                    text_parts.append(item)
+
+                elif isinstance(item, dict):
+                    item_type = item.get("type")
+
+                    if item_type == "text":
+                        text_parts.append(item.get("text", ""))
+
+                    elif item_type in (
+                        "image_url", "image", "input_image"
+                    ):
+                        text_parts.append(
+                            "[Image attached but unavailable to this text model.]"
+                        )
+
+            cleaned_content = "\n".join(
+                part for part in text_parts if part
             )
-
-            cleaned_content = "\n".join(text_parts)
-
-            if has_image:
-                cleaned_content += (
-                    "\n[An earlier image was attached, "
-                    "but this model cannot view it.]"
-                )
 
             message = message.model_copy(
                 update={"content": cleaned_content}
@@ -1474,6 +1475,7 @@ def text_model_input_hook(state):
         cleaned_messages.append(message)
 
     return {"llm_input_messages": cleaned_messages}
+
 
 
 
