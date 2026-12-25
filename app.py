@@ -1292,18 +1292,11 @@ def save_long_text(text: str, filename: str = "pasted_text.txt") -> str:
     except Exception as e:
         return f"Error saving text: {e}"
 
+
 # --- WRAP AS LANGCHAIN TOOLS ---
 @tool
 def internet_search(query: str) -> str:
-    """Search the web using Tavily first, with Serper as fallback."""
-
-    result = tavily_search(query)
-
-    if not result.startswith("Search failed:") and result not in (
-        "Search unavailable.",
-        "No results."
-    ):
-        return f"Search provider: Tavily\n\n{result}"
+    """Search the web using Serper first, with Tavily as fallback."""
 
     serper_result = serper_search(query)
 
@@ -1313,26 +1306,38 @@ def internet_search(query: str) -> str:
     ):
         return f"Search provider: Serper\n\n{serper_result}"
 
+    tavily_result = tavily_search(query)
+
+    if not tavily_result.startswith("Search failed:") and tavily_result not in (
+        "Search unavailable.",
+        "No results."
+    ):
+        return f"Search provider: Tavily (fallback)\n\n{tavily_result}"
+
     return (
         "Both search providers failed.\n\n"
-        f"Tavily: {result}\n"
-        f"Serper: {serper_result}"
+        f"Serper: {serper_result}\n"
+        f"Tavily: {tavily_result}"
     )
+
 
 @tool
 def deep_scrape(query: str) -> str:
     """Deep-scrape web pages for detailed content using Firecrawl."""
     return firecrawl_search(query)
 
+
 @tool
 def astronomy_data(location: str = "Islamabad") -> str:
     """Get sun and moon rise/set times for a location."""
     return get_astronomy(location)
 
+
 @tool
 def planet_riseset(planet: str) -> str:
     """Calculate planet rise/set times for Islamabad."""
     return get_planet_riseset(planet)
+
 
 # --- SUB-AGENT ---
 def create_research_subagent():
