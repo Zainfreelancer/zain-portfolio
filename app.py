@@ -3955,7 +3955,7 @@ if input_text:
                         mistral_response.raise_for_status()
                         response = mistral_response.json()["choices"][0]["message"]["content"]
 
-                    else:
+                else:
                         # --- EXISTING GROQ / LANGGRAPH TEXT AGENT ---
                         if not (GROQ_KEY or OPENROUTER_KEY):
                             st.error(
