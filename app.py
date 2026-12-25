@@ -3919,39 +3919,39 @@ if input_text:
         with st.chat_message("assistant", avatar=SPARKLE_AVATAR):
             try:
                 if img_base64:
-                        # --- NVIDIA IMAGE ANALYSIS ---
+                    # --- NVIDIA IMAGE ANALYSIS ---
 
-response_data = requests.post(
-    "https://openrouter.ai/api/v1/chat/completions",
-    headers={
-        "Authorization": f"Bearer {OPENROUTER_KEY}",
-        "Content-Type": "application/json"
-    },
-    json={
-        "model": "nvidia/nemotron-3.5-super-vl:free",
-        "messages": [
-            {
-                "role": "user",
-                "content": [
-                    {"type": "text", "text": prompt},
-                    {
-                        "type": "image_url",
-                        "image_url": {
-                            "url": f"data:image/jpeg;base64,{img_base64}"
-                        }
-                    }
-                ]
-            }
-        ]
-    },
-    timeout=120
-)
+                    response_data = requests.post(
+                        "https://openrouter.ai/api/v1/chat/completions",
+                        headers={
+                            "Authorization": f"Bearer {OPENROUTER_KEY}",
+                            "Content-Type": "application/json"
+                        },
+                        json={
+                            "model": "nvidia/nemotron-3.5-super-vl:free",
+                            "messages": [
+                                {
+                                    "role": "user",
+                                    "content": [
+                                        {"type": "text", "text": prompt},
+                                        {
+                                            "type": "image_url",
+                                            "image_url": {
+                                                "url": f"data:image/jpeg;base64,{img_base64}"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        timeout=120
+                )
 
-if not response_data.ok:
-    st.error(f"NVIDIA API error: {response_data.text}")
-    st.stop()
+                if not response_data.ok:
+                    st.error(f"NVIDIA API error: {response_data.text}")
+                    st.stop()
 
-response = response_data.json()["choices"][0]["message"]["content"]
+                response = response_data.json()["choices"][0]["message"]["content"]
 
                 else:
                         # --- EXISTING GROQ / LANGGRAPH TEXT AGENT ---
