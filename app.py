@@ -299,7 +299,45 @@ SUPABASE_URL   = st.secrets.get("SUPABASE_URL") or os.getenv("SUPABASE_URL")
 SUPABASE_ANON_KEY = st.secrets.get("SUPABASE_ANON_KEY") or os.getenv("SUPABASE_ANON_KEY")
 SUPABASE_DB_URL = st.secrets.get("SUPABASE_DB_URL") or os.getenv("SUPABASE_DB_URL")
 SERPER_KEY = st.secrets.get("SERPER_API_KEY") or os.getenv("SERPER_API_KEY")
+CLOUDFLARE_API_TOKEN = st.secrets.get("CLOUDFLARE_API_TOKEN") or os.getenv("CLOUDFLARE_API_TOKEN")
+CLOUDFLARE_ACCOUNT_ID = st.secrets.get("CLOUDFLARE_ACCOUNT_ID") or os.getenv("CLOUDFLARE_ACCOUNT_ID")
 
+def test_cloudflare():
+    url = (
+        f"https://api.cloudflare.com/client/v4/accounts/"
+        f"{CLOUDFLARE_ACCOUNT_ID}/ai/v1/chat/completions"
+    )
+
+    headers = {
+        "Authorization": f"Bearer {CLOUDFLARE_API_TOKEN}",
+        "Content-Type": "application/json",
+    }
+
+    payload = {
+        "model": "@cf/openai/gpt-oss-20b",
+        "messages": [
+            {"role": "user", "content": "Reply exactly: CraftGPT Cloudflare connected!"}
+        ],
+    }
+
+    try:
+        response = requests.post(
+            url, headers=headers, json=payload, timeout=60
+        )
+        response.raise_for_status()
+        return response.json()["choices"][0]["message"]["content"]
+    except Exception as e:
+        return f"Cloudflare test failed: {e}"
+
+# --- TEMPORARY CLOUDFLARE TEST ---
+if st.button("Test Cloudflare AI"):
+    with st.spinner("Testing Cloudflare..."):
+        result = test_cloudflare()
+
+    if "CraftGPT Cloudflare connected!" in result:
+        st.success(result)
+    else:
+        st.error(result)
 
 
 # --- WORKSPACE ---
