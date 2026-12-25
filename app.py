@@ -1365,6 +1365,7 @@ agent_tools = [internet_search, deep_scrape, astronomy_data, planet_riseset,
 FALLBACK_CHAIN = [
     ("groq",       "openai/gpt-oss-120b"),
     ("groq",       "openai/gpt-oss-20b"),
+    ("cloudflare", "@cf/openai/gpt-oss-20b"),
     ("openrouter", "qwen/qwen3.8-27b:free"),
 ]
 
@@ -1375,6 +1376,7 @@ model_mapping = {
     "🖼️ Vision & Analysis (NVIDIA)": {"id": "nvidia/nemotron-3.5-super-vl:free", "provider": "openrouter"},
     "💻 Best for Coding (Flint)":   {"id": "recursive/flint-1.1",                "provider": "openrouter"},
     "🖼️ Vision Backup (OpenRouter)": {"id": "openrouter/free",                   "provider": "openrouter"},
+    "☁️ Cloudflare AI (GPT-OSS-20B)": {"id": "@cf/openai/gpt-oss-20b",           "provider": "cloudflare"},
 }
 
 
@@ -1387,6 +1389,7 @@ def _make_model(provider, model_id):
             temperature=0.1,
             max_tokens=800,
         )
+
     if provider == "openrouter":
         return ChatOpenAI(
             model=model_id,
@@ -1395,6 +1398,19 @@ def _make_model(provider, model_id):
             temperature=0.1,
             max_tokens=800,
         )
+
+    if provider == "cloudflare":
+        return ChatOpenAI(
+            model=model_id,
+            base_url=(
+                f"https://api.cloudflare.com/client/v4/accounts/"
+                f"{CLOUDFLARE_ACCOUNT_ID}/ai/v1"
+            ),
+            api_key=CLOUDFLARE_API_TOKEN,
+            temperature=0.1,
+            max_tokens=800,
+        )
+
     raise RuntimeError(f"Unknown provider: {provider}")
 
 def build_system_prompt():
