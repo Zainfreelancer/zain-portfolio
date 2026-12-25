@@ -3760,6 +3760,27 @@ if st.session_state.get("regenerate_request"):
                         "content": prompt
                     }
 
+                    config = {
+                        "configurable": {
+                            "thread_id": thread_key
+                        }
+                    }
+
+
+                    snapshot = agent.get_state(config)
+
+                    for i, msg in enumerate(snapshot.values.get("messages", [])):
+                        content = getattr(msg, "content", None)
+
+                        if not isinstance(content, str):
+                            st.error(
+                                f"Invalid checkpoint message at index {i}: "
+                                f"{type(content).__name__}"
+                            )
+                            st.stop()
+
+
+
                 handler = StreamlitLanggraphHandler(
                     container=st.container(),
                     expand_new_thoughts=True,
