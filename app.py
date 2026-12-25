@@ -1309,10 +1309,22 @@ FALLBACK_CHAIN = [
 
 
 model_mapping = {
-    "⚡ Instant & Smart (Groq)":    {"id": "openai/gpt-oss-120b",              "provider": "groq"},
-    "💨 Fastest Replies (Groq)":    {"id": "openai/gpt-oss-20b",                 "provider": "groq"},
-    "🖼️ Vision & Analysis (NVIDIA)": {"id": "nvidia/nemotron-3.5-super-vl:free", "provider": "openrouter"},
-    "💻 Best for Coding (North)":   {"id": "cohere/north-mini-code:free",         "provider": "openrouter"},
+    "⚡ Instant & Smart (Groq)": {
+        "id": "openai/gpt-oss-120b",
+        "provider": "groq"
+    },
+    "💨 Fastest Replies (Groq)": {
+        "id": "openai/gpt-oss-20b",
+        "provider": "groq"
+    },
+    "🖼️ Vision & Analysis (Mistral)": {
+        "id": "mistral-small-2506",
+        "provider": "mistral"
+    },
+    "💻 Best for Coding (Flint)": {
+    "id": "recursive/flint-1.1",
+    "provider": "openrouter"
+    },
 }
 
 def _make_model(provider, model_id):
@@ -3568,11 +3580,11 @@ if st.session_state.get("regenerate_request"):
             )
 
         # 3. Check API keys and image requirements
-        if not (GROQ_KEY or OPENROUTER_KEY):
+        if not (GROQ_KEY or OPENROUTER_KEY or st.secrets.get("MISTRAL_API_KEY")):
             raise ValueError("No API key configured.")
 
         provider = model_mapping[selected_model_name]["provider"]
-        vision_models = ["nvidia/nemotron-3.5-super-vl:free"]
+        vision_models = ["mistral-small-2506"]
 
         for user_index, _ in turns[selected_turn:]:
             image_data = (
@@ -3583,8 +3595,8 @@ if st.session_state.get("regenerate_request"):
 
             if image_data and selected_model_id not in vision_models:
                 raise ValueError(
-                    "Select NVIDIA Vision & Analysis to replay "
-                    "conversation turns containing images."
+                    "Please switch to Vision & Analysis (Mistral) "
+                    "to replay conversation turns containing images."
                 )
 
         # 4. Build agent and retrieve checkpoint
