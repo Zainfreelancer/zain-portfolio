@@ -1257,14 +1257,29 @@ def save_long_text(text: str, filename: str = "pasted_text.txt") -> str:
 # --- WRAP AS LANGCHAIN TOOLS ---
 @tool
 def internet_search(query: str) -> str:
-    """Search the web using Serper, with Tavily as fallback."""
-    if SERPER_KEY:
-        result = serper_search(query)
+    """Search the web using Tavily first, with Serper as fallback."""
 
-        if not result.startswith("Serper search failed:") and result != "No search results.":
-            return result
+    result = tavily_search(query)
 
-    return tavily_search(query)
+    if not result.startswith("Search failed:") and result not in (
+        "Search unavailable.",
+        "No results."
+    ):
+        return f"Search provider: Tavily\n\n{result}"
+
+    serper_result = serper_search(query)
+
+    if not serper_result.startswith("Serper search failed:") and serper_result not in (
+        "Serper search unavailable. API key missing.",
+        "No search results."
+    ):
+        return f"Search provider: Serper\n\n{serper_result}"
+
+    return (
+        "Both search providers failed.\n\n"
+        f"Tavily: {result}\n"
+        f"Serper: {serper_result}"
+    )
 
 @tool
 def deep_scrape(query: str) -> str:
