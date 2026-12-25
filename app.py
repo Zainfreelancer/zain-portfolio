@@ -3953,7 +3953,7 @@ if input_text:
 
                 response = response_data.json()["choices"][0]["message"]["content"]
 
-            else:
+                else:
                         # --- EXISTING GROQ / LANGGRAPH TEXT AGENT ---
                         if not (GROQ_KEY or OPENROUTER_KEY):
                             st.error(
