@@ -1016,15 +1016,7 @@ if SERPER_KEY:
 else:
     st.error("SERPER_API_KEY is missing!")
 
-# --- TEMPORARY FIRECRAWL V2 TEST ---
-if FIRECRAWL_KEY:
-    result = firecrawl_search(
-        "NASA exoplanet discoveries December 2026"
-    )
-    st.write("FIRECRAWL V2 TEST")
-    st.code(result[:5000])
-else:
-    st.error("FIRECRAWL_API_KEY is missing!")
+
 
 def tavily_search(query):
     if not TAVILY_KEY: return "Search unavailable."
@@ -1110,6 +1102,14 @@ def firecrawl_search(query):
 
     except Exception as e:
         return f"Firecrawl search failed: {type(e).__name__}: {e}"
+
+# TEMPORARY FIRECRAWL V2 TEST
+if FIRECRAWL_KEY:
+    result = firecrawl_search("NASA exoplanet discoveries December 2026")
+    st.write("FIRECRAWL V2 TEST")
+    st.code(result[:5000])
+else:
+    st.error("FIRECRAWL_API_KEY is missing!")
 
 
 
