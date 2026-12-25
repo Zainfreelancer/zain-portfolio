@@ -1313,7 +1313,7 @@ model_mapping = {
     "💨 Fastest Replies (Groq)":    {"id": "openai/gpt-oss-20b",                 "provider": "groq"},
     "🖼️ Vision & Analysis (NVIDIA)": {"id": "nvidia/nemotron-3.5-super-vl:free", "provider": "openrouter"},
     "💻 Best for Coding (Flint)":   {"id": "recursive/flint-1.1",                "provider": "openrouter"},
-    "🖼️ Vision Backup (NVIDIA)":    {"id": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",    "provider": "openrouter"},
+    "🖼️ Vision Backup (OpenRouter)": {"id": "openrouter/free",                   "provider": "openrouter"},
 }
 
 
