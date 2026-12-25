@@ -8,9 +8,14 @@ import secrets
 import hashlib
 import secrets
 from datetime import datetime, timedelta, timezone
+from mistralai import Mistral
 
 
 import streamlit as st
+
+mistral_client = Mistral(
+    api_key=st.secrets["MISTRAL_API_KEY"]
+)
 
 
 from PIL import Image
@@ -3913,46 +3918,45 @@ if input_text:
         st.write(prompt)
 
     with st.chat_message("assistant", avatar=SPARKLE_AVATAR):
-        if not (GROQ_KEY or OPENROUTER_KEY):
-            st.error("No API key configured. Add GROQ_API_KEY or OPENROUTER_API_KEY to secrets.")
-        else:
-            provider = model_mapping[selected_model_name]["provider"]
-
-
-            try:
-                agent = build_agent(selected_model_id, provider)
-            except Exception as e:
-                st.error(f"Could not initialize agent: {e}")
-                st.stop()
-
-            vision_models = ["nvidia/nemotron-3.5-super-vl:free"]
-
-            if img_base64 and selected_model_id not in vision_models:
-                st.warning(
-                    "Please select NVIDIA Vision & Analysis "
-                    "to analyze uploaded images."
-                )
-                st.stop()
-
-            try:
-                if img_base64:
-                    user_message = {
-                        "role": "user",
-                        "content": [
-                            {"type": "text", "text": prompt},
-                            {
-                                "type": "image_url",
-                                "image_url": {
-                                    "url": f"data:image/jpeg;base64,{img_base64}"
+                try:
+            if img_base64:
+                # --- MISTRAL IMAGE ANALYSIS ---
+                result = mistral_client.chat.complete(
+                    model="mistral-small-2506",
+                    messages=[
+                        {
+                            "role": "user",
+                            "content": [
+                                {"type": "text", "text": prompt},
+                                {
+                                    "type": "image_url",
+                                    "image_url": {
+                                        "url": f"data:image/jpeg;base64,{img_base64}"
+                                    }
                                 }
-                            }
-                        ]
-                    }
-                else:
-                    user_message = {
-                        "role": "user",
-                        "content": prompt
-                    }
+                            ]
+                        }
+                    ]
+                )
+
+                response = result.choices[0].message.content
+
+            else:
+                # --- EXISTING GROQ / LANGGRAPH TEXT AGENT ---
+                if not (GROQ_KEY or OPENROUTER_KEY):
+                    st.error(
+                        "No API key configured. Add GROQ_API_KEY or OPENROUTER_API_KEY to secrets."
+                    )
+                    st.stop()
+
+                provider = model_mapping[selected_model_name]["provider"]
+
+                agent = build_agent(selected_model_id, provider)
+
+                user_message = {
+                    "role": "user",
+                    "content": prompt
+                }
 
                 thread_key = (
                     f"guest-{st.session_state.guest_thread_id}"
@@ -3977,21 +3981,23 @@ if input_text:
                     }
                 )
 
-                
+            # --- SAVE ASSISTANT RESPONSE ---
+            if is_guest:
+                st.session_state.guest_messages.append({
+                    "role": "assistant",
+                    "content": response
+                })
+            elif st.session_state.active_session_id:
+                save_message(
+                    st.session_state.active_session_id,
+                    "assistant",
+                    response
+                )
 
-                if is_guest:
-                    st.session_state.guest_messages.append({
-                        "role": "assistant",
-                        "content": response
-                    })
-                elif st.session_state.active_session_id:
-                    save_message(
-                        st.session_state.active_session_id,
-                        "assistant",
-                        response
-                    )
+            st.rerun()
 
-                st.rerun()
+        except Exception as exc:
+            st.error(f"Agent error: {exc}")
 
             except Exception as exc:
                 st.error(f"Agent error: {exc}")
