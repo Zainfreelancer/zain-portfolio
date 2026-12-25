@@ -1309,23 +1309,12 @@ FALLBACK_CHAIN = [
 
 
 model_mapping = {
-    "⚡ Instant & Smart (Groq)": {
-        "id": "openai/gpt-oss-120b",
-        "provider": "groq"
-    },
-    "💨 Fastest Replies (Groq)": {
-        "id": "openai/gpt-oss-20b",
-        "provider": "groq"
-    },
-    "🖼️ Vision & Analysis (Mistral)": {
-        "id": "mistral-small-2506",
-        "provider": "mistral"
-    },
-    "💻 Best for Coding (Flint)": {
-    "id": "recursive/flint-1.1",
-    "provider": "openrouter"
-    },
+    "⚡ Instant & Smart (Groq)":    {"id": "openai/gpt-oss-120b",              "provider": "groq"},
+    "💨 Fastest Replies (Groq)":    {"id": "openai/gpt-oss-20b",                 "provider": "groq"},
+    "🖼️ Vision & Analysis (NVIDIA)": {"id": "nvidia/nemotron-3.5-super-vl:free", "provider": "openrouter"},
+    "💻 Best for Coding (Flint)":   {"id": "recursive/flint-1.1",                "provider": "openrouter"},
 }
+
 
 def _make_model(provider, model_id):
     if provider == "groq":
@@ -3580,11 +3569,11 @@ if st.session_state.get("regenerate_request"):
             )
 
         # 3. Check API keys and image requirements
-        if not (GROQ_KEY or OPENROUTER_KEY or st.secrets.get("MISTRAL_API_KEY")):
+        if not (GROQ_KEY or OPENROUTER_KEY):
             raise ValueError("No API key configured.")
 
         provider = model_mapping[selected_model_name]["provider"]
-        vision_models = ["mistral-small-2506"]
+        vision_models = ["nvidia/nemotron-3.5-super-vl:free"]
 
         for user_index, _ in turns[selected_turn:]:
             image_data = (
@@ -3595,8 +3584,8 @@ if st.session_state.get("regenerate_request"):
 
             if image_data and selected_model_id not in vision_models:
                 raise ValueError(
-                    "Please switch to Vision & Analysis (Mistral) "
-                    "to replay conversation turns containing images."
+                    "Select NVIDIA Vision & Analysis to replay "
+                    "conversation turns containing images."
                 )
 
         # 4. Build agent and retrieve checkpoint
@@ -3930,46 +3919,39 @@ if input_text:
         with st.chat_message("assistant", avatar=SPARKLE_AVATAR):
             try:
                 if img_base64:
-                        # --- MISTRAL IMAGE ANALYSIS ---
-                                               
-                        api_key = st.secrets.get("MISTRAL_API_KEY")
+                        # --- NVIDIA IMAGE ANALYSIS ---
 
-                        if not api_key:
-                            st.error("MISTRAL_API_KEY is missing from Secrets.")
-                            st.stop()
+response_data = requests.post(
+    "https://openrouter.ai/api/v1/chat/completions",
+    headers={
+        "Authorization": f"Bearer {OPENROUTER_KEY}",
+        "Content-Type": "application/json"
+    },
+    json={
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "messages": [
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": prompt},
+                    {
+                        "type": "image_url",
+                        "image_url": {
+                            "url": f"data:image/jpeg;base64,{img_base64}"
+                        }
+                    }
+                ]
+            }
+        ]
+    },
+    timeout=120
+)
 
-                        mistral_response = requests.post(
-                            "https://api.mistral.ai/v1/chat/completions",
-                            headers={
-                                "Authorization": f"Bearer {api_key}",
-                                "Content-Type": "application/json"
-                            },
-                            json={
-                                "model": "mistral-small-2506",
-                                "messages": [
-                                    {
-                                        "role": "user",
-                                        "content": [
-                                            {"type": "text", "text": prompt},
-                                            {
-                                                "type": "image_url",
-                                                "image_url": {
-                                                    "url": f"data:image/jpeg;base64,{img_base64}"
-                                                }
-                                            }
-                                        ]
-                                    }
-                                ]
-                            },
-                            timeout=120
-                        )
+if not response_data.ok:
+    st.error(f"NVIDIA API error: {response_data.text}")
+    st.stop()
 
-                        if not mistral_response.ok:
-                            st.error(f"Mistral API error: {mistral_response.text}")
-                            st.stop()
-
-                        mistral_response.raise_for_status()
-                        response = mistral_response.json()["choices"][0]["message"]["content"]
+response = response_data.json()["choices"][0]["message"]["content"]
 
                 else:
                         # --- EXISTING GROQ / LANGGRAPH TEXT AGENT ---
