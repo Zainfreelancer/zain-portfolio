@@ -3995,23 +3995,23 @@ if input_text:
                             }
                         )
 
-                    # --- SAVE ASSISTANT RESPONSE ---
-                    if is_guest:
-                        st.session_state.guest_messages.append({
-                            "role": "assistant",
-                            "content": response
-                        })
-                    elif st.session_state.active_session_id:
-                        save_message(
-                            st.session_state.active_session_id,
-                            "assistant",
-                            response
-                        )
+                # --- SAVE ASSISTANT RESPONSE ---
+                if is_guest:
+                    st.session_state.guest_messages.append({
+                        "role": "assistant",
+                        "content": response
+                    })
+                elif st.session_state.active_session_id:
+                    save_message(
+                        st.session_state.active_session_id,
+                        "assistant",
+                        response
+                    )
 
-                    st.rerun()
+                st.rerun()
 
-                except Exception as exc:
-                    st.error(f"Agent error: {exc}")
+            except Exception as exc:
+                st.error(f"Agent error: {exc}")
 
             
 
