@@ -3997,6 +3997,14 @@ if input_text:
                             else f"{user_id}-{st.session_state.active_session_id}"
                         )
 
+                        config = {
+                            "configurable": {
+                                "thread_id": thread_key
+                            }
+                        }
+
+                        snapshot = agent.get_state(config)
+
                         handler = StreamlitLanggraphHandler(
                             container=st.container(),
                             expand_new_thoughts=True,
