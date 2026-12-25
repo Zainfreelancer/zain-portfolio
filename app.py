@@ -8,14 +8,12 @@ import secrets
 import hashlib
 import secrets
 from datetime import datetime, timedelta, timezone
-from mistralai import Mistral
+
 
 
 import streamlit as st
 
-mistral_client = Mistral(
-    api_key=st.secrets["MISTRAL_API_KEY"]
-)
+
 
 
 from PIL import Image
@@ -3917,29 +3915,45 @@ if input_text:
             st.image(image_preview, width=260)
         st.write(prompt)
 
-    with st.chat_message("assistant", avatar=SPARKLE_AVATAR):
+            with st.chat_message("assistant", avatar=SPARKLE_AVATAR):
                 try:
                     if img_base64:
                         # --- MISTRAL IMAGE ANALYSIS ---
-                        result = mistral_client.chat.complete(
-                            model="mistral-small-2506",
-                            messages=[
-                                {
-                                    "role": "user",
-                                    "content": [
-                                        {"type": "text", "text": prompt},
-                                        {
-                                            "type": "image_url",
-                                            "image_url": {
-                                                "url": f"data:image/jpeg;base64,{img_base64}"
+                                               
+                        api_key = st.secrets.get("MISTRAL_API_KEY")
+
+                        if not api_key:
+                            st.error("MISTRAL_API_KEY is missing from Secrets.")
+                            st.stop()
+
+                        mistral_response = requests.post(
+                            "https://api.mistral.ai/v1/chat/completions",
+                            headers={
+                                "Authorization": f"Bearer {api_key}",
+                                "Content-Type": "application/json"
+                            },
+                            json={
+                                "model": "mistral-small-2506",
+                                "messages": [
+                                    {
+                                        "role": "user",
+                                        "content": [
+                                            {"type": "text", "text": prompt},
+                                            {
+                                                "type": "image_url",
+                                                "image_url": {
+                                                    "url": f"data:image/jpeg;base64,{img_base64}"
+                                                }
                                             }
-                                        }
-                                    ]
-                                }
-                            ]
+                                        ]
+                                    }
+                                ]
+                            },
+                            timeout=120
                         )
 
-                        response = result.choices[0].message.content
+                        mistral_response.raise_for_status()
+                        response = mistral_response.json()["choices"][0]["message"]["content"]
 
                     else:
                         # --- EXISTING GROQ / LANGGRAPH TEXT AGENT ---
