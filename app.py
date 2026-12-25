@@ -970,6 +970,14 @@ def serper_search(query):
     except Exception as e:
         return f"Serper search failed: {e}"
 
+# --- TEMPORARY SERPER TEST ---
+if SERPER_KEY:
+    test = serper_search("NASA latest exoplanet discoveries 2026")
+    st.write("SERPER TEST")
+    st.code(test[:3000])
+else:
+    st.error("SERPER_API_KEY is missing!")
+
 def tavily_search(query):
     if not TAVILY_KEY: return "Search unavailable."
     try:
