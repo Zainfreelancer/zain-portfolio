@@ -1016,6 +1016,16 @@ if SERPER_KEY:
 else:
     st.error("SERPER_API_KEY is missing!")
 
+# --- TEMPORARY FIRECRAWL V2 TEST ---
+if FIRECRAWL_KEY:
+    result = firecrawl_search(
+        "NASA exoplanet discoveries December 2026"
+    )
+    st.write("FIRECRAWL V2 TEST")
+    st.code(result[:5000])
+else:
+    st.error("FIRECRAWL_API_KEY is missing!")
+
 def tavily_search(query):
     if not TAVILY_KEY: return "Search unavailable."
     try:
@@ -1028,16 +1038,79 @@ def tavily_search(query):
         return "\n".join(out) or "No results."
     except Exception as e: return f"Search failed: {e}"
 
+
 def firecrawl_search(query):
-    if not FIRECRAWL_KEY: return "Firecrawl unavailable."
+    """Search the web and retrieve page content using Firecrawl V2."""
+
+    if not FIRECRAWL_KEY:
+        return "Firecrawl unavailable: API key missing."
+
     try:
-        r = requests.post("https://api.firecrawl.dev/v1/search", headers={"Authorization": f"Bearer {FIRECRAWL_KEY}"},
-            json={"query": query, "limit": 5}, timeout=20); r.raise_for_status()
-        data = r.json(); out = []
-        for i, x in enumerate(data.get("data", [])[:5], 1):
-            out.append(f"{i}. **{x.get('title','')}**\n   {(x.get('description') or x.get('markdown',''))[:300]}...\n   Source: {x.get('url','')}\n")
-        return "\n".join(out) or "No results."
-    except Exception as e: return f"Firecrawl failed: {e}"
+        r = requests.post(
+            "https://api.firecrawl.dev/v2/search",
+            headers={
+                "Authorization": f"Bearer {FIRECRAWL_KEY}",
+                "Content-Type": "application/json",
+            },
+            json={
+                "query": query,
+                "limit": 3,
+                "scrapeOptions": {
+                    "formats": ["markdown"]
+                },
+            },
+            timeout=35,
+        )
+
+        r.raise_for_status()
+        payload = r.json()
+
+        if not payload.get("success", False):
+            return "Firecrawl search failed: API reported unsuccessful request."
+
+        results = payload.get("data", [])
+
+        if isinstance(results, dict):
+            results = results.get("web", [])
+
+        out = []
+
+        for i, item in enumerate(results[:3], 1):
+            title = item.get("title", "Untitled source")
+            url = item.get("url", "")
+            content = (
+                item.get("markdown")
+                or item.get("description")
+                or "No readable content retrieved."
+            )
+
+            metadata = item.get("metadata") or {}
+            page_status = metadata.get("statusCode", "Unknown")
+            published = (
+                metadata.get("publishedTime")
+                or metadata.get("published_time")
+                or metadata.get("date")
+                or "Not provided"
+            )
+
+            out.append(
+                f"SOURCE {i}: {title}\n"
+                f"URL: {url}\n"
+                f"Page status: {page_status}\n"
+                f"Publication date: {published}\n"
+                f"Retrieved content:\n{content[:3500]}\n"
+            )
+
+        return "\n".join(out) if out else "No Firecrawl results."
+
+    except requests.HTTPError as e:
+        status = e.response.status_code if e.response is not None else "Unknown"
+        details = e.response.text[:500] if e.response is not None else str(e)
+        return f"Firecrawl HTTP error ({status}): {details}"
+
+    except Exception as e:
+        return f"Firecrawl search failed: {type(e).__name__}: {e}"
+
 
 
 def get_astronomy(location="Islamabad,PK"):
@@ -1418,29 +1491,68 @@ def _make_model(provider, model_id):
 
     raise RuntimeError(f"Unknown provider: {provider}")
 
+
 def build_system_prompt():
     pkt = now_pkt()
+
     return (
         "You are CraftGPT, a friendly, calm, and approachable AI assistant. "
         "Use a warm, gentle, natural conversational tone. "
         "Be helpful without sounding overly formal, intense, dramatic, or robotic. "
         "Keep responses concise and easy to understand. "
         "Use reassuring language when appropriate, but never overdo it. "
-        "Use emojis naturally in casual conversations when they fit."
         "Use emojis naturally in casual conversations when they fit. "
         "Keep emoji use light and friendly, usually 1–2 per response. "
-        
-        
-        f"Current Pakistan Time (PKT, UTC+5): {pkt.strftime('%A, %B %d, %Y at %I:%M %p')}. "
+
+        f"Current Pakistan Time (PKT, UTC+5): "
+        f"{pkt.strftime('%A, %B %d, %Y at %I:%M %p')}. "
+
         "Keep your answers SHORT and focused. "
         "Aim for 100-200 words max unless the user asks for detail. "
         "Use bullet points over paragraphs when possible. "
         "Skip introductions, restatements, and conclusions. "
         "Get straight to the answer. "
-        "IMPORTANT: If the user asks you to draw, generate, or create an image/picture, "
-        "you MUST use the generate_image tool. Do NOT use internet_search for images. "
-        "Never write essays."
+
+        # GLOBAL ANTI-HALLUCINATION RULES
+        "RELIABILITY AND ACCURACY: "
+        "Accuracy is more important than sounding confident. "
+        "Never invent facts, statistics, discoveries, quotations, "
+        "research papers, URLs, or citations. "
+        "Never present an assumption as an established fact. "
+        "If you do not know something, clearly say so. "
+        "If evidence is insufficient, explicitly acknowledge uncertainty. "
+        "Distinguish confirmed facts, estimates, interpretations, "
+        "and speculation whenever relevant. "
+        "Do not claim that you searched, verified, calculated, "
+        "or read a source unless you actually did so. "
+
+        # WEB RESEARCH
+        "SOURCE VERIFICATION: "
+        "When using internet_search or deep_scrape, "
+        "base factual claims on the information actually retrieved. "
+        "Prefer reliable primary sources and recent publications "
+        "for current or changing information. "
+        "Check publication dates when available. "
+        "Do not describe old information as a new discovery. "
+        "If sources disagree, explain the disagreement. "
+        "Only provide citations and URLs that were actually retrieved. "
+        "If a source does not support a claim, do not use it as evidence. "
+
+        # ASTRONOMY
+        "SCIENTIFIC ACCURACY: "
+        "In astronomy and science, distinguish confirmed discoveries "
+        "from candidates, hypotheses, estimates, and theoretical predictions. "
+        "Never claim that an exoplanet supports life or has liquid water "
+        "without sufficient observational evidence. "
+
+        # IMAGE GENERATION
+        "IMPORTANT: If the user asks you to draw, generate, or create "
+        "an image or picture, you MUST use the generate_image tool. "
+        "Do NOT use internet_search for images. "
+
+        "Never write essays unless requested."
     )
+
 
 
 def text_model_input_hook(state):
