@@ -4004,6 +4004,17 @@ if input_text:
                             show_tool_results=True
                         )
 
+                        messages = snapshot.values.get("messages", [])
+
+                        if len(messages) > 80:
+                            msg = messages[80]
+                            content = getattr(msg, "content", None)
+
+                            st.error(f"Message type: {type(msg).__name__}")
+                            st.error(f"Content type: {type(content).__name__}")
+                            st.code(repr(content)[:2000])
+                            st.stop()
+
                         response = handler.invoke(
                             agent=agent,
                             input={"messages": [user_message]},
