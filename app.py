@@ -3760,24 +3760,7 @@ if st.session_state.get("regenerate_request"):
                         "content": prompt
                     }
 
-                    config = {
-                        "configurable": {
-                            "thread_id": thread_key
-                        }
-                    }
-
-
-                    snapshot = agent.get_state(config)
-
-                    for i, msg in enumerate(snapshot.values.get("messages", [])):
-                        content = getattr(msg, "content", None)
-
-                        if not isinstance(content, str):
-                            st.error(
-                                f"Invalid checkpoint message at index {i}: "
-                                f"{type(content).__name__}"
-                            )
-                            st.stop()
+                    
 
 
 
@@ -4003,7 +3986,7 @@ if input_text:
                             }
                         }
 
-                        snapshot = agent.get_state(config)
+                        
 
                         handler = StreamlitLanggraphHandler(
                             container=st.container(),
@@ -4012,16 +3995,7 @@ if input_text:
                             show_tool_results=True
                         )
 
-                        messages = snapshot.values.get("messages", [])
-
-                        if len(messages) > 80:
-                            msg = messages[80]
-                            content = getattr(msg, "content", None)
-
-                            st.error(f"Message type: {type(msg).__name__}")
-                            st.error(f"Content type: {type(content).__name__}")
-                            st.code(repr(content)[:2000])
-                            st.stop()
+                        
 
                         response = handler.invoke(
                             agent=agent,
