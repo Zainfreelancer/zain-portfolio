@@ -3919,86 +3919,85 @@ if input_text:
 
     with st.chat_message("assistant", avatar=SPARKLE_AVATAR):
                 try:
-            if img_base64:
-                # --- MISTRAL IMAGE ANALYSIS ---
-                result = mistral_client.chat.complete(
-                    model="mistral-small-2506",
-                    messages=[
-                        {
-                            "role": "user",
-                            "content": [
-                                {"type": "text", "text": prompt},
+                    if img_base64:
+                        # --- MISTRAL IMAGE ANALYSIS ---
+                        result = mistral_client.chat.complete(
+                            model="mistral-small-2506",
+                            messages=[
                                 {
-                                    "type": "image_url",
-                                    "image_url": {
-                                        "url": f"data:image/jpeg;base64,{img_base64}"
-                                    }
+                                    "role": "user",
+                                    "content": [
+                                        {"type": "text", "text": prompt},
+                                        {
+                                            "type": "image_url",
+                                            "image_url": {
+                                                "url": f"data:image/jpeg;base64,{img_base64}"
+                                            }
+                                        }
+                                    ]
                                 }
                             ]
+                        )
+
+                        response = result.choices[0].message.content
+
+                    else:
+                        # --- EXISTING GROQ / LANGGRAPH TEXT AGENT ---
+                        if not (GROQ_KEY or OPENROUTER_KEY):
+                            st.error(
+                                "No API key configured. Add GROQ_API_KEY or OPENROUTER_API_KEY to secrets."
+                            )
+                            st.stop()
+
+                        provider = model_mapping[selected_model_name]["provider"]
+
+                        agent = build_agent(selected_model_id, provider)
+
+                        user_message = {
+                            "role": "user",
+                            "content": prompt
                         }
-                    ]
-                )
 
-                response = result.choices[0].message.content
+                        thread_key = (
+                            f"guest-{st.session_state.guest_thread_id}"
+                            if is_guest
+                            else f"{user_id}-{st.session_state.active_session_id}"
+                        )
 
-            else:
-                # --- EXISTING GROQ / LANGGRAPH TEXT AGENT ---
-                if not (GROQ_KEY or OPENROUTER_KEY):
-                    st.error(
-                        "No API key configured. Add GROQ_API_KEY or OPENROUTER_API_KEY to secrets."
-                    )
-                    st.stop()
+                        handler = StreamlitLanggraphHandler(
+                            container=st.container(),
+                            expand_new_thoughts=True,
+                            show_tool_calls=True,
+                            show_tool_results=True
+                        )
 
-                provider = model_mapping[selected_model_name]["provider"]
+                        response = handler.invoke(
+                            agent=agent,
+                            input={"messages": [user_message]},
+                            config={
+                                "configurable": {
+                                    "thread_id": thread_key
+                                }
+                            }
+                        )
 
-                agent = build_agent(selected_model_id, provider)
+                    # --- SAVE ASSISTANT RESPONSE ---
+                    if is_guest:
+                        st.session_state.guest_messages.append({
+                            "role": "assistant",
+                            "content": response
+                        })
+                    elif st.session_state.active_session_id:
+                        save_message(
+                            st.session_state.active_session_id,
+                            "assistant",
+                            response
+                        )
 
-                user_message = {
-                    "role": "user",
-                    "content": prompt
-                }
+                    st.rerun()
 
-                thread_key = (
-                    f"guest-{st.session_state.guest_thread_id}"
-                    if is_guest
-                    else f"{user_id}-{st.session_state.active_session_id}"
-                )
+                except Exception as exc:
+                    st.error(f"Agent error: {exc}")
 
-                handler = StreamlitLanggraphHandler(
-                    container=st.container(),
-                    expand_new_thoughts=True,
-                    show_tool_calls=True,
-                    show_tool_results=True
-                )
-
-                response = handler.invoke(
-                    agent=agent,
-                    input={"messages": [user_message]},
-                    config={
-                        "configurable": {
-                            "thread_id": thread_key
-                        }
-                    }
-                )
-
-            # --- SAVE ASSISTANT RESPONSE ---
-            if is_guest:
-                st.session_state.guest_messages.append({
-                    "role": "assistant",
-                    "content": response
-                })
-            elif st.session_state.active_session_id:
-                save_message(
-                    st.session_state.active_session_id,
-                    "assistant",
-                    response
-                )
-
-            st.rerun()
-
-        except Exception as exc:
-            st.error(f"Agent error: {exc}")
-
-            except Exception as exc:
-                st.error(f"Agent error: {exc}")
+            
 
