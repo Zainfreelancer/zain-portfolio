@@ -4271,9 +4271,7 @@ if input_text:
                                 )
                         else:
                             response = str(content)
-                        st.write("LAST MESSAGE:", result["messages"][-1])
-                        st.write("RESPONSE TYPE:", type(response))
-                        st.write("RESPONSE:", response)
+                        
 
                 # --- SAVE ASSISTANT RESPONSE ---
                 if is_guest:
