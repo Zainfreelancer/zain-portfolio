@@ -1619,11 +1619,6 @@ def text_model_input_hook(state):
 
         cleaned_messages.append(message)
 
-    st.write(
-        "DEBUG — Hook output:",
-        [(type(m.content).__name__) for m in cleaned_messages]
-    )
-
     return {"llm_input_messages": cleaned_messages}
 
 
@@ -4264,7 +4259,18 @@ if input_text:
                             config=config
                         )
 
-                        response = result["messages"][-1].content
+                        last_message = result["messages"][-1]
+                        content = last_message.content
+
+                        if isinstance(content, list):
+                            response = "\n".join(
+                                item if isinstance(item, str)
+                                else item.get("text", "")
+                                for item in content
+                                if isinstance(item, str) or isinstance(item, dict)
+                                )
+                        else:
+                            response = str(content)
                         st.write("LAST MESSAGE:", result["messages"][-1])
                         st.write("RESPONSE TYPE:", type(response))
                         st.write("RESPONSE:", response)
