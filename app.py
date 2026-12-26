@@ -4281,8 +4281,8 @@ if input_text:
 
                 st.rerun()
 
-            except Exception as exc:
-                st.error(f"Agent error: {exc}")
+        except Exception as exc:
+            st.error(f"Agent error: {exc}")
 
             
 
