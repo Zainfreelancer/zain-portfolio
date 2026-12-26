@@ -4191,8 +4191,8 @@ if input_text:
             st.image(image_preview, width=260)
         st.write(prompt)
 
-        with st.chat_message("assistant", avatar=SPARKLE_AVATAR):
-            try:
+    with st.chat_message("assistant", avatar=SPARKLE_AVATAR):
+        try:
                 if img_base64:
                     # --- NVIDIA IMAGE ANALYSIS ---
 
@@ -4259,24 +4259,12 @@ if input_text:
 
                         
 
-                        handler = StreamlitLanggraphHandler(
-                            container=st.container(),
-                            expand_new_thoughts=True,
-                            show_tool_calls=True,
-                            show_tool_results=True
+                        result = agent.invoke(
+                            {"messages": [user_message]},
+                            config=config
                         )
 
-                        
-
-                        response = handler.invoke(
-                            agent=agent,
-                            input={"messages": [user_message]},
-                            config={
-                                "configurable": {
-                                    "thread_id": thread_key
-                                }
-                            }
-                        )
+                        response = result["messages"][-1].content
 
                 # --- SAVE ASSISTANT RESPONSE ---
                 if is_guest:
