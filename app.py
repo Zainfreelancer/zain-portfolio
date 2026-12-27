@@ -3074,11 +3074,10 @@ with hdr_mid:
 
 with hdr_temp:
     if st.button(
-        " ",
+        "◉",
         key="temporary_chat_toggle",
         help="Exit Temporary Chat" if st.session_state.temporary_chat
         else "Start Temporary Chat",
-        icon=":material/incognito:",
         type="tertiary",
     ):
         if st.session_state.temporary_chat:
