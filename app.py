@@ -4480,6 +4480,7 @@ if input_text:
                     )[:500]
 
                     search_results = search_web(search_query)
+                    st.write("DEBUG — Tavily results:", search_results)
 
                 # --- QWEN FINAL ANSWER WITH SEARCH RESULTS ---
                 if search_results and "Web search failed:" not in search_results and "Web search unavailable:" not in search_results and "No relevant search results" not in search_results:
