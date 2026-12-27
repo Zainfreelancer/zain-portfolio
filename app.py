@@ -4124,7 +4124,7 @@ if st.session_state.get("regenerate_request"):
                     user_message = {
                         "role": "user",
                         "content": [
-                            {"type": "text", "text": prompt},
+                            {"type": "text", "text": vision_prompt},
                             {
                                 "type": "image_url",
                                 "image_url": {
@@ -4325,26 +4325,77 @@ if input_text:
         try:
             if img_base64:
                 
-                # --- VISION MODEL WITH AUTOMATIC FALLBACK ---
-                vision_models = [
-                    "nvidia/nemotron-3.5-super-vl:free",
-                    "openrouter/free",
-                ]
                 
-
+                # --- PRIMARY: GROQ QWEN VISION ---
                 response = None
                 vision_errors = []
+                
+                vision_prompt = (
+                    "Analyze the image carefully. Do not guess or invent "
+                    "the identity of any person. If you cannot verify who "
+                    "someone is from reliable visible context, say you cannot "
+                    "determine their identity. Describe visible details and "
+                    "read any text accurately. Be honest about uncertainty.\n\n"
+                    + prompt
+                )
 
-                for vision_model in vision_models:
+                if GROQ_KEY:
                     try:
-                        response_data = requests.post(
+                        groq_response = requests.post(
+                            "https://api.groq.com/openai/v1/chat/completions",
+                            headers={
+                                "Authorization": f"Bearer {GROQ_KEY}",
+                                "Content-Type": "application/json"
+                            },
+                            json={
+                                "model": "qwen/qwen3.8-27b",
+                                "messages": [
+                                    {
+                                        "role": "user",
+                                        "content": [
+                                            {"type": "text", "text": prompt},
+                                            {
+                                                "type": "image_url",
+                                                "image_url": {
+                                                    "url": f"data:image/jpeg;base64,{img_base64}"
+                                                }
+                                            }
+                                        ]
+                                    }
+                                ],
+                                "temperature": 0.2,
+                                "max_completion_tokens": 1200,
+                                "stream": False
+                            },
+                            timeout=45
+                        )
+
+                        if groq_response.ok:
+                            response = (
+                                groq_response.json()["choices"][0]
+                                ["message"]["content"]
+                            )
+
+                        if not response:
+                            vision_errors.append(
+                                f"Groq Qwen returned no response: "
+                                f"{groq_response.text[:500]}"
+                            )
+
+                    except Exception as exc:
+                        vision_errors.append(f"Groq Qwen: {exc}")
+
+                # --- BACKUP: NVIDIA OPENROUTER ---
+                if not response and OPENROUTER_KEY:
+                    try:
+                        nvidia_response = requests.post(
                             "https://openrouter.ai/api/v1/chat/completions",
                             headers={
                                 "Authorization": f"Bearer {OPENROUTER_KEY}",
                                 "Content-Type": "application/json"
                             },
                             json={
-                                "model": vision_model,
+                                "model": "nvidia/nemotron-3.5-super-vl:free",
                                 "messages": [
                                     {
                                         "role": "user",
@@ -4360,30 +4411,31 @@ if input_text:
                                     }
                                 ]
                             },
-                            timeout=120
+                            timeout=45
                         )
 
-                        if response_data.ok:
-                            response = response_data.json()["choices"][0]["message"]["content"]
+                        if nvidia_response.ok:
+                            response = (
+                                nvidia_response.json()["choices"][0]
+                                ["message"]["content"]
+                            )
 
-                            if response:
-                                break
+                        if not response:
+                            vision_errors.append(
+                                f"NVIDIA returned no response: "
+                                f"{nvidia_response.text[:500]}"
+                            )
 
-                        vision_errors.append(
-                            f"{vision_model}: {response_data.status_code} - {response_data.text}"
-                        )
+                    except Exception as exc:
+                        vision_errors.append(f"NVIDIA: {exc}")
 
-                    except Exception as vision_exc:
-                        vision_errors.append(
-                            f"{vision_model}: {vision_exc}"
-                        )
-
+                # --- BOTH PROVIDERS FAILED ---
                 if not response:
-                    st.error(
-                        "Both vision models failed:\n\n"
-                        + "\n\n".join(vision_errors)
+                    raise RuntimeError(
+                        "Image analysis failed:\n"
+                        + "\n".join(vision_errors)
                     )
-                    st.stop()
+
 
                 
 
