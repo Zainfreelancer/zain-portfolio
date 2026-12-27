@@ -328,6 +328,42 @@ SERPER_KEY = st.secrets.get("SERPER_API_KEY") or os.getenv("SERPER_API_KEY")
 CLOUDFLARE_API_TOKEN = st.secrets.get("CLOUDFLARE_API_TOKEN") or os.getenv("CLOUDFLARE_API_TOKEN")
 CLOUDFLARE_ACCOUNT_ID = st.secrets.get("CLOUDFLARE_ACCOUNT_ID") or os.getenv("CLOUDFLARE_ACCOUNT_ID")
 
+
+def search_web(query):
+    if not TAVILY_KEY:
+        return "Web search unavailable: Tavily API key is missing."
+
+    try:
+        response = requests.post(
+            "https://api.tavily.com/search",
+            json={
+                "api_key": TAVILY_KEY,
+                "query": query,
+                "search_depth": "basic",
+                "max_results": 5
+            },
+            timeout=20
+        )
+
+        response.raise_for_status()
+        data = response.json()
+
+        results = data.get("results", [])
+
+        if not results:
+            return "No relevant search results found."
+
+        return "\n\n".join(
+            f"Title: {item.get('title', '')}\n"
+            f"URL: {item.get('url', '')}\n"
+            f"Content: {item.get('content', '')}"
+            for item in results
+        )
+
+    except Exception as exc:
+        return f"Web search failed: {exc}"
+
+
 def test_cloudflare():
     url = (
         f"https://api.cloudflare.com/client/v4/accounts/"
@@ -4353,7 +4389,7 @@ if input_text:
                                     {
                                         "role": "user",
                                         "content": [
-                                            {"type": "text", "text": prompt},
+                                            {"type": "text", "text": vision_prompt},
                                             {
                                                 "type": "image_url",
                                                 "image_url": {
@@ -4435,6 +4471,66 @@ if input_text:
                         "Image analysis failed:\n"
                         + "\n".join(vision_errors)
                     )
+
+                
+                # --- TAVILY WEB VERIFICATION ---
+                with st.spinner("🔎 Checking relevant information online..."):
+                    search_query = (
+                        f"{prompt} {response[:400]}"
+                    )[:500]
+
+                    search_results = search_web(search_query)
+
+                # --- QWEN FINAL ANSWER WITH SEARCH RESULTS ---
+                if search_results and "Web search failed:" not in search_results and "Web search unavailable:" not in search_results and "No relevant search results" not in search_results:
+
+                    try:
+                        verified_response = requests.post(
+                            "https://api.groq.com/openai/v1/chat/completions",
+                            headers={
+                                "Authorization": f"Bearer {GROQ_KEY}",
+                                "Content-Type": "application/json"
+                            },
+                            json={
+                                "model": "qwen/qwen3.8-27b",
+                                "messages": [{
+                                    "role": "user",
+                                    "content": (
+                                        "Answer the user's question using "
+                                        "the image analysis and web search "
+                                        "results below.\n\n"
+                                        "Do not treat search snippets as "
+                                        "automatically true. Compare sources, "
+                                        "avoid unsupported conclusions, and "
+                                        "state uncertainty clearly.\n"
+                                        "Include relevant source URLs as "
+                                        "Markdown links. Never invent sources.\n\n"
+                                        f"USER QUESTION:\n{prompt}\n\n"
+                                        f"IMAGE ANALYSIS:\n{response}\n\n"
+                                        f"WEB SEARCH RESULTS:\n{search_results}"
+                                    )
+                                }],
+                                "temperature": 0.2,
+                                "max_completion_tokens": 700,
+                                "stream": False
+                            },
+                            timeout=45
+                        )
+
+                        if verified_response.ok:
+                            final_text = (
+                                verified_response.json()
+                                ["choices"][0]["message"]["content"]
+                            )
+
+                            if final_text:
+                                response = final_text
+
+                    except Exception as exc:
+                        vision_errors.append(
+                            f"Final web verification: {exc}"
+                        )
+
 
 
                 
