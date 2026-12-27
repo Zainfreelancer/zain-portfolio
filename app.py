@@ -4359,29 +4359,29 @@ if input_text:
                             response = str(content)
                         
 
-                # --- SAVE ASSISTANT RESPONSE ---
-                if st.session_state.temporary_chat:
-                    st.session_state.temporary_messages.append({
-                        "role": "assistant",
-                        "content": response
-                    })
+                    # --- SAVE ASSISTANT RESPONSE ---
+                    if st.session_state.temporary_chat:
+                        st.session_state.temporary_messages.append({
+                            "role": "assistant",
+                            "content": response
+                        })
 
-                elif is_guest:
-                    st.session_state.guest_messages.append({
-                        "role": "assistant",
-                        "content": response
-                    })
+                    elif is_guest:
+                        st.session_state.guest_messages.append({
+                            "role": "assistant",
+                            "content": response
+                        })
 
-                elif st.session_state.active_session_id:
-                    save_message(
-                        st.session_state.active_session_id,
-                        "assistant",
-                        response
-                    )
-                st.rerun()
+                    elif st.session_state.active_session_id:
+                        save_message(
+                            st.session_state.active_session_id,
+                            "assistant",
+                            response
+                        )
+                    st.rerun()
 
-        except Exception as exc:
-            st.error(f"Agent error: {exc}")
+            except Exception as exc:
+                st.error(f"Agent error: {exc}")
 
             
 
