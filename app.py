@@ -4329,7 +4329,9 @@ if input_text:
                 vision_models = [
                     "nvidia/nemotron-3.5-super-vl:free",
                     "google/gemma-4-31b-it:free",
+                    "openrouter/free",
                 ]
+                
 
                 response = None
                 vision_errors = []
