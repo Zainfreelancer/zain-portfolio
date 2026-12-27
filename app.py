@@ -255,12 +255,13 @@ div[data-testid="stChatMessage"]:has(.user-message-marker):hover div[data-testid
     }
 }
 
-/* Temporary Chat — floating top-right control */
+/* Temporary Chat — top-right, below Streamlit toolbar */
 div[class*="st-key-temporary_chat_toggle"] {
     position: fixed !important;
-    top: 0.65rem !important;
-    right: 8rem !important;
+    top: 4.5rem !important;
+    right: 1.5rem !important;
     z-index: 99999 !important;
+    pointer-events: auto !important;
 }
 
 div[class*="st-key-temporary_chat_toggle"] button {
@@ -270,8 +271,9 @@ div[class*="st-key-temporary_chat_toggle"] button {
     padding: 0 !important;
     border-radius: 50% !important;
     font-size: 21px !important;
-    background: transparent !important;
-    border: 1px solid rgba(160, 160, 180, 0.25) !important;
+    background: #14141c !important;
+    border: 1px solid #34314D !important;
+    pointer-events: auto !important;
 }
 
         
