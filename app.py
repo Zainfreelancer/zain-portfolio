@@ -255,7 +255,24 @@ div[data-testid="stChatMessage"]:has(.user-message-marker):hover div[data-testid
     }
 }
 
+/* Temporary Chat — floating top-right control */
+div[class*="st-key-temporary_chat_toggle"] {
+    position: fixed !important;
+    top: 0.65rem !important;
+    right: 8rem !important;
+    z-index: 99999 !important;
+}
 
+div[class*="st-key-temporary_chat_toggle"] button {
+    width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    font-size: 21px !important;
+    background: transparent !important;
+    border: 1px solid rgba(160, 160, 180, 0.25) !important;
+}
 
         
 
@@ -3074,7 +3091,7 @@ with hdr_mid:
 
 with hdr_temp:
     if st.button(
-        "◉",
+        "🕶️",
         key="temporary_chat_toggle",
         help="Exit Temporary Chat" if st.session_state.temporary_chat
         else "Start Temporary Chat",
