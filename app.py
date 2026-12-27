@@ -4230,35 +4230,35 @@ if input_text:
 
 
 
-        if st.session_state.temporary_chat:
-            st.session_state.temporary_messages.append({
-                "role": "user",
-                "content": prompt,
-                "image": img_base64
-            })
+    if st.session_state.temporary_chat:
+        st.session_state.temporary_messages.append({
+            "role": "user",
+            "content": prompt,
+            "image": img_base64
+        })
 
-        elif is_guest:
-            st.session_state.guest_messages.append({
-                "role": "user",
-                "content": prompt,
-                "image": img_base64
-            })
+    elif is_guest:
+        st.session_state.guest_messages.append({
+            "role": "user",
+            "content": prompt,
+            "image": img_base64
+        })
 
-        elif st.session_state.active_session_id:
-            save_message(
+    elif st.session_state.active_session_id:
+        save_message(
+            st.session_state.active_session_id,
+            "user",
+            prompt,
+            img_base64
+        )
+
+        prior = load_messages(st.session_state.active_session_id)
+        if len(prior) == 1:
+            new_title = generate_session_title(prompt)
+            update_session_title(
                 st.session_state.active_session_id,
-                "user",
-                prompt,
-                img_base64
+                new_title
             )
-
-            prior = load_messages(st.session_state.active_session_id)
-            if len(prior) == 1:
-                new_title = generate_session_title(prompt)
-                update_session_title(
-                    st.session_state.active_session_id,
-                    new_title
-                )
 
             with st.chat_message("user", avatar="👤"):
             if image_preview is not None:
