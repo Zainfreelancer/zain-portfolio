@@ -4300,9 +4300,9 @@ if input_text:
                         st.error(f"NVIDIA API error: {response_data.text}")
                         st.stop()
 
-                    response = response_data.json()["choices"][0]["message"]["content"]
+                        response = response_data.json()["choices"][0]["message"]["content"]
 
-                else:
+                    else:
                         # --- EXISTING GROQ / LANGGRAPH TEXT AGENT ---
                         if not (GROQ_KEY or OPENROUTER_KEY):
                             st.error(
