@@ -4267,7 +4267,7 @@ if input_text:
 
             with st.chat_message("assistant", avatar=SPARKLE_AVATAR):
                 try:
-                if img_base64:
+                    if img_base64:
                     # --- NVIDIA IMAGE ANALYSIS ---
 
                     response_data = requests.post(
