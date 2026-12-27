@@ -1710,30 +1710,33 @@ with st.sidebar:
         "></div>
     """, unsafe_allow_html=True)
 
-    # --- WORKSPACE NAVIGATION ---
-    st.markdown("<div class='sb-label'>WORKSPACES</div>",
-                unsafe_allow_html=True)
+        # --- WORKSPACE NAVIGATION ---
+        if not st.session_state.temporary_chat:
+            st.markdown("<div class='sb-label'>WORKSPACES</div>",
+                    unsafe_allow_html=True)
 
-    workspace_options = [
-        ("🏠 Home", "🌐 General AI Agent"),
-        ("🎓 O/A Level Mode", "🎓 O/A Level Mode"),
-        ("🔭 Astronomy Explorer", "🔭 Astronomy"),
-    ]
+            workspace_options = [
+                ("🏠 Home", "🌐 General AI Agent"),
+                ("🎓 O/A Level Mode", "🎓 O/A Level Mode"),
+                ("🔭 Astronomy Explorer", "🔭 Astronomy"),
+            ]
 
-    for nav_label, nav_value in workspace_options:
-        is_selected = (
-            st.session_state.get("workspace_selector", "🌐 General AI Agent")
-            == nav_value
-        )
+            for nav_label, nav_value in workspace_options:
+                is_selected = (
+                    st.session_state.get(
+                        "workspace_selector",
+                        "🌐 General AI Agent"
+                    ) == nav_value
+                )
 
-        if st.button(
-            nav_label,
-            key=f"sb_workspace_{nav_value}",
-            use_container_width=True,
-            type="primary" if is_selected else "secondary",
-        ):
-            st.session_state["workspace_selector"] = nav_value
-            st.rerun()
+                if st.button(
+                    nav_label,
+                    key=f"sb_workspace_{nav_value}",
+                    use_container_width=True,
+                    type="primary" if is_selected else "secondary",
+                ):
+                    st.session_state["workspace_selector"] = nav_value
+                    st.rerun()
 
     st.markdown("<div class='sb-divider'></div>",
                 unsafe_allow_html=True)
@@ -1981,40 +1984,73 @@ def save_oa_exam_history(tool, level, subject, topic, input_data, result):
 # ============================================================
 # WORKSPACE SELECTOR
 # ============================================================
-st.html("""
-<div style="
-    padding: 22px 24px;
-    margin: 4px 0 16px 0;
-    border: 1px solid rgba(167,139,250,.22);
-    border-radius: 18px;
-    background: linear-gradient(
-        115deg,
-        rgba(88,75,150,.18),
-        rgba(35,55,95,.12)
-    );
-">
-    <div style="
-        font-size: 12px;
-        letter-spacing: 1.5px;
-        text-transform: uppercase;
-        color: #A78BFA;
-        font-weight: 600;
-    ">CRAFTGPT LEARNING</div>
 
+if st.session_state.temporary_chat:
+    st.html("""
     <div style="
-        font-size: 26px;
-        font-weight: 700;
-        color: #E5E7EB;
-        margin-top: 6px;
-    ">Choose your workspace</div>
+        min-height: 310px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 30px 20px;
+        margin-top: 20px;
+    ">
+        <div style="
+            font-size: 26px;
+            font-weight: 500;
+            color: #E5E7EB;
+            margin-bottom: 22px;
+        ">
+            Temporary chat
+        </div>
 
+        <div style="
+            font-size: 14px;
+            color: #A8A8A8;
+        ">
+            This chat won't appear in your conversation history
+        </div>
+    </div>
+    """)
+
+else:
+    st.html("""
     <div style="
-        font-size: 14px;
-        color: #A8AFBF;
-        margin-top: 5px;
-    ">Learn, practise and explore with the right tools for your goals.</div>
-</div>
-""")
+        padding: 22px 24px;
+        margin: 4px 0 16px 0;
+        border: 1px solid rgba(167,139,250,.22);
+        border-radius: 18px;
+        background: linear-gradient(
+            115deg,
+            rgba(88,75,150,.18),
+            rgba(35,55,95,.12)
+        );
+    ">
+        <div style="
+            font-size: 12px;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: #A78BFA;
+            font-weight: 600;
+        ">CRAFTGPT LEARNING</div>
+
+        <div style="
+            font-size: 26px;
+            font-weight: 700;
+            color: #E5E7EB;
+            margin-top: 6px;
+        ">Choose your workspace</div>
+
+        <div style="
+            font-size: 14px;
+            color: #A8AFBF;
+            margin-top: 5px;
+        ">Learn, practise and explore with the right tools for your goals.</div>
+    </div>
+    """)
+
 
 workspace = st.session_state.get(
     "workspace_selector",
@@ -3007,7 +3043,7 @@ if is_guest:
 else:
     show_suggestions = len(load_messages(st.session_state.active_session_id)) == 0
 
-if show_suggestions:
+if show_suggestions and not st.session_state.temporary_chat:
     st.markdown("<br>", unsafe_allow_html=True)
     
     tab_selection = st.radio(
