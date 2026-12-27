@@ -1710,33 +1710,33 @@ with st.sidebar:
         "></div>
     """, unsafe_allow_html=True)
 
-        # --- WORKSPACE NAVIGATION ---
-        if not st.session_state.temporary_chat:
-            st.markdown("<div class='sb-label'>WORKSPACES</div>",
-                    unsafe_allow_html=True)
+    # --- WORKSPACE NAVIGATION ---
+    if not st.session_state.temporary_chat:
+        st.markdown("<div class='sb-label'>WORKSPACES</div>",
+                unsafe_allow_html=True)
 
-            workspace_options = [
-                ("🏠 Home", "🌐 General AI Agent"),
-                ("🎓 O/A Level Mode", "🎓 O/A Level Mode"),
-                ("🔭 Astronomy Explorer", "🔭 Astronomy"),
-            ]
+        workspace_options = [
+            ("🏠 Home", "🌐 General AI Agent"),
+            ("🎓 O/A Level Mode", "🎓 O/A Level Mode"),
+            ("🔭 Astronomy Explorer", "🔭 Astronomy"),
+        ]
 
-            for nav_label, nav_value in workspace_options:
-                is_selected = (
-                    st.session_state.get(
-                        "workspace_selector",
-                        "🌐 General AI Agent"
-                    ) == nav_value
-                )
+        for nav_label, nav_value in workspace_options:
+            is_selected = (
+                st.session_state.get(
+                    "workspace_selector",
+                    "🌐 General AI Agent"
+                ) == nav_value
+            )
 
-                if st.button(
-                    nav_label,
-                    key=f"sb_workspace_{nav_value}",
-                    use_container_width=True,
-                    type="primary" if is_selected else "secondary",
-                ):
-                    st.session_state["workspace_selector"] = nav_value
-                    st.rerun()
+            if st.button(
+                nav_label,
+                key=f"sb_workspace_{nav_value}",
+                use_container_width=True,
+                type="primary" if is_selected else "secondary",
+            ):
+                st.session_state["workspace_selector"] = nav_value
+                st.rerun()
 
     st.markdown("<div class='sb-divider'></div>",
                 unsafe_allow_html=True)
