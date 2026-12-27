@@ -4243,11 +4243,11 @@ if "suggested_prompt" in st.session_state:
     input_text = st.session_state.suggested_prompt
     del st.session_state.suggested_prompt
 
+
 if input_text:
     prompt = input_text
 
-
-
+    # --- SAVE USER MESSAGE ---
     if st.session_state.temporary_chat:
         st.session_state.temporary_messages.append({
             "role": "user",
@@ -4278,128 +4278,126 @@ if input_text:
                 new_title
             )
 
-            with st.chat_message("user", avatar="👤"):
-                if image_preview is not None:
-                    st.image(image_preview, width=260)
-                st.write(prompt)
+    # --- DISPLAY USER MESSAGE ---
+    with st.chat_message("user", avatar="👤"):
+        if image_preview is not None:
+            st.image(image_preview, width=260)
+        st.write(prompt)
 
-            with st.chat_message("assistant", avatar=SPARKLE_AVATAR):
-                try:
-                    if img_base64:
-                        # --- NVIDIA IMAGE ANALYSIS ---
-
-                        response_data = requests.post(
-                            "https://openrouter.ai/api/v1/chat/completions",
-                            headers={
-                                "Authorization": f"Bearer {OPENROUTER_KEY}",
-                                "Content-Type": "application/json"
-                            },
-                            json={
-                                "model": "nvidia/nemotron-3.5-super-vl:free",
-                                "messages": [
+    # --- GENERATE ASSISTANT RESPONSE ---
+    with st.chat_message("assistant", avatar=SPARKLE_AVATAR):
+        try:
+            if img_base64:
+                # --- NVIDIA IMAGE ANALYSIS ---
+                response_data = requests.post(
+                    "https://openrouter.ai/api/v1/chat/completions",
+                    headers={
+                        "Authorization": f"Bearer {OPENROUTER_KEY}",
+                        "Content-Type": "application/json"
+                    },
+                    json={
+                        "model": "nvidia/nemotron-3.5-super-vl:free",
+                        "messages": [
+                            {
+                                "role": "user",
+                                "content": [
+                                    {"type": "text", "text": prompt},
                                     {
-                                        "role": "user",
-                                        "content": [
-                                            {"type": "text", "text": prompt},
-                                            {
-                                                "type": "image_url",
-                                                "image_url": {
-                                                    "url": f"data:image/jpeg;base64,{img_base64}"
-                                                }
-                                            }
-                                        ]
+                                        "type": "image_url",
+                                        "image_url": {
+                                            "url": f"data:image/jpeg;base64,{img_base64}"
+                                        }
                                     }
                                 ]
-                        },
-                        timeout=120
-                    )
-
-                    if not response_data.ok:
-                        st.error(f"NVIDIA API error: {response_data.text}")
-                        st.stop()
-
-                    else:
-                        response = response_data.json()["choices"][0]["message"]["content"]
-
-                    
-                        # --- EXISTING GROQ / LANGGRAPH TEXT AGENT ---
-                        if not (GROQ_KEY or OPENROUTER_KEY):
-                            st.error(
-                                "No API key configured. Add GROQ_API_KEY or OPENROUTER_API_KEY to secrets."
-                            )
-                            st.stop()
-
-                        provider = model_mapping[selected_model_name]["provider"]
-
-                        agent = build_agent(selected_model_id, provider)
-
-                        user_message = {
-                            "role": "user",
-                            "content": prompt
-                        }
-
-                        if st.session_state.temporary_chat:
-                            if not st.session_state.temporary_thread_id:
-                                st.session_state.temporary_thread_id = str(uuid.uuid4())
-
-                            thread_key = f"temporary-{st.session_state.temporary_thread_id}"
-
-                        elif is_guest:
-                            thread_key = f"guest-{st.session_state.guest_thread_id}"
-
-                        else:
-                            thread_key = f"{user_id}-{st.session_state.active_session_id}"
-
-                        config = {
-                            "configurable": {
-                                "thread_id": thread_key
                             }
-                        }
+                        ]
+                    },
+                    timeout=120
+                )
 
-                        
+                if not response_data.ok:
+                    st.error(f"NVIDIA API error: {response_data.text}")
+                    st.stop()
 
-                        result = agent.invoke(
-                            {"messages": [user_message]},
-                            config=config
-                        )
+                response = response_data.json()["choices"][0]["message"]["content"]
 
-                        last_message = result["messages"][-1]
-                        content = last_message.content
+            else:
+                # --- EXISTING GROQ / LANGGRAPH TEXT AGENT ---
+                if not (GROQ_KEY or OPENROUTER_KEY):
+                    st.error(
+                        "No API key configured. Add GROQ_API_KEY or OPENROUTER_API_KEY to secrets."
+                    )
+                    st.stop()
 
-                        if isinstance(content, list):
-                            response = "\n".join(
-                                item if isinstance(item, str)
-                                else item.get("text", "")
-                                for item in content
-                                if isinstance(item, str) or isinstance(item, dict)
-                                )
-                        else:
-                            response = str(content)
-                        
+                provider = model_mapping[selected_model_name]["provider"]
+                agent = build_agent(selected_model_id, provider)
 
-                    # --- SAVE ASSISTANT RESPONSE ---
-                    if st.session_state.temporary_chat:
-                        st.session_state.temporary_messages.append({
-                            "role": "assistant",
-                            "content": response
-                        })
+                user_message = {
+                    "role": "user",
+                    "content": prompt
+                }
 
-                    elif is_guest:
-                        st.session_state.guest_messages.append({
-                            "role": "assistant",
-                            "content": response
-                        })
+                if st.session_state.temporary_chat:
+                    if not st.session_state.temporary_thread_id:
+                        st.session_state.temporary_thread_id = str(uuid.uuid4())
 
-                    elif st.session_state.active_session_id:
-                        save_message(
-                            st.session_state.active_session_id,
-                            "assistant",
-                            response
-                        )
-                    st.rerun()
+                    thread_key = f"temporary-{st.session_state.temporary_thread_id}"
 
-                except Exception as exc:
-                    st.error(f"Agent error: {exc}")
+                elif is_guest:
+                    thread_key = f"guest-{st.session_state.guest_thread_id}"
+
+                else:
+                    thread_key = f"{user_id}-{st.session_state.active_session_id}"
+
+                config = {
+                    "configurable": {
+                        "thread_id": thread_key
+                    }
+                }
+
+                result = agent.invoke(
+                    {"messages": [user_message]},
+                    config=config
+                )
+
+                last_message = result["messages"][-1]
+                content = last_message.content
+
+                if isinstance(content, list):
+                    response = "\n".join(
+                        item if isinstance(item, str)
+                        else item.get("text", "")
+                        for item in content
+                        if isinstance(item, str) or isinstance(item, dict)
+                    )
+                else:
+                    response = str(content)
+
+            # --- SAVE ASSISTANT RESPONSE ---
+            if st.session_state.temporary_chat:
+                st.session_state.temporary_messages.append({
+                    "role": "assistant",
+                    "content": response
+                })
+
+            elif is_guest:
+                st.session_state.guest_messages.append({
+                    "role": "assistant",
+                    "content": response
+                })
+
+            elif st.session_state.active_session_id:
+                save_message(
+                    st.session_state.active_session_id,
+                    "assistant",
+                    response
+                )
+
+            st.rerun()
+
+        except Exception as exc:
+            st.error(f"Agent error: {exc}")
+
 
             
 
