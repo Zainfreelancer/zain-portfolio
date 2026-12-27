@@ -4261,12 +4261,12 @@ if input_text:
             )
 
             with st.chat_message("user", avatar="👤"):
-            if image_preview is not None:
-                st.image(image_preview, width=260)
-            st.write(prompt)
+                if image_preview is not None:
+                    st.image(image_preview, width=260)
+                st.write(prompt)
 
-        with st.chat_message("assistant", avatar=SPARKLE_AVATAR):
-            try:
+            with st.chat_message("assistant", avatar=SPARKLE_AVATAR):
+                try:
                 if img_base64:
                     # --- NVIDIA IMAGE ANALYSIS ---
 
@@ -4274,7 +4274,7 @@ if input_text:
                         "https://openrouter.ai/api/v1/chat/completions",
                         headers={
                             "Authorization": f"Bearer {OPENROUTER_KEY}",
-                            "Content-Type": "application/json
+                            "Content-Type": "application/json"
                         },
                         json={
                             "model": "nvidia/nemotron-3.5-super-vl:free",
