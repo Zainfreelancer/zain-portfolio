@@ -4364,7 +4364,7 @@ if input_text:
                                     }
                                 ],
                                 "temperature": 0.2,
-                                "max_completion_tokens": 1200,
+                                "max_completion_tokens": 800,
                                 "stream": False
                             },
                             timeout=45
