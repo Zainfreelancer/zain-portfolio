@@ -285,6 +285,13 @@ if "regenerate_request" not in st.session_state:
     st.session_state.regenerate_request = None
 if "stop_generation" not in st.session_state:
     st.session_state.stop_generation = False
+if "temporary_chat" not in st.session_state:
+    st.session_state.temporary_chat = False
+if "temporary_thread_id" not in st.session_state:
+    st.session_state.temporary_thread_id = None
+
+if "temporary_messages" not in st.session_state:
+    st.session_state.temporary_messages = []
 
 # --- API KEYS ---
 OPENROUTER_KEY = st.secrets.get("OPENROUTER_API_KEY") or os.getenv("OPENROUTER_API_KEY")
@@ -3053,8 +3060,9 @@ if show_suggestions:
                 st.session_state.direct_image_prompt = "A realistic mountain landscape at sunset"
                 st.rerun()
 
-# --- TOP-RIGHT HEADER ROW: Model badge + Share button ---
-hdr_left, hdr_mid, hdr_right = st.columns([6, 2, 1])
+
+# --- TOP-RIGHT HEADER ROW: Model badge + Temporary Chat + Share ---
+hdr_left, hdr_mid, hdr_temp, hdr_right = st.columns([6, 2, 0.7, 1])
 
 with hdr_mid:
     st.markdown(
@@ -3064,14 +3072,40 @@ with hdr_mid:
         unsafe_allow_html=True,
     )
 
+with hdr_temp:
+    if st.button(
+        " ",
+        key="temporary_chat_toggle",
+        help="Exit Temporary Chat" if st.session_state.temporary_chat
+        else "Start Temporary Chat",
+        icon=":material/incognito:",
+        type="tertiary",
+    ):
+        if st.session_state.temporary_chat:
+            st.session_state.temporary_chat = False
+            st.session_state.temporary_thread_id = None
+            st.session_state.temporary_messages = []
+        else:
+            st.session_state.temporary_chat = True
+            st.session_state.temporary_thread_id = str(uuid.uuid4())
+            st.session_state.temporary_messages = []
+
+        st.rerun()
+
 with hdr_right:
-    if not is_guest and st.session_state.active_session_id:
+    if (
+        not st.session_state.temporary_chat
+        and not is_guest
+        and st.session_state.active_session_id
+    ):
         existing_share = get_share_link(st.session_state.active_session_id)
+
         with st.popover("🔗", use_container_width=False):
             st.markdown("**Share chat**")
+
             if st.button("🔗  Share chat", key="pop_share", use_container_width=True):
                 token, err = create_share_link(st.session_state.active_session_id)
-                
+
                 if token:
                     st.session_state.show_share_modal = True
                     st.rerun()
@@ -3089,6 +3123,7 @@ with hdr_right:
             "🔗</div>",
             unsafe_allow_html=True,
         )
+
 
 # --- SHARE MODAL ---
 @st.dialog("Share chat")
@@ -3379,7 +3414,34 @@ def render_copy_only(content, key):
 
 
 # --- RENDER CHAT HISTORY ---
-if is_guest:
+if st.session_state.temporary_chat:
+    for i, msg in enumerate(st.session_state.temporary_messages):
+        avatar = SPARKLE_AVATAR if msg["role"] == "assistant" else "👤"
+
+        with st.chat_message(msg["role"], avatar=avatar):
+            if msg.get("image"):
+                st.markdown(
+                    f'<img src="data:image/jpeg;base64,{msg["image"]}" '
+                    'style="max-width: 300px; border-radius: 10px; margin-bottom: 10px;">',
+                    unsafe_allow_html=True
+                )
+
+            st.write(msg["content"])
+
+            if msg["role"] == "assistant":
+                render_response_actions(
+                    msg["content"],
+                    f"temporary_{i}"
+                )
+
+            elif msg["role"] == "user":
+                render_copy_only(
+                    msg["content"],
+                    f"temporary_user_{i}"
+                )
+
+elif is_guest:
+
     for i, msg in enumerate(st.session_state.guest_messages):
         avatar = SPARKLE_AVATAR if msg["role"] == "assistant" else "👤"
 
@@ -4163,31 +4225,48 @@ if "suggested_prompt" in st.session_state:
     input_text = st.session_state.suggested_prompt
     del st.session_state.suggested_prompt
 
-
 if input_text:
     prompt = input_text
 
-    if is_guest:
-        st.session_state.guest_messages.append({
-            "role": "user",
-            "content": prompt,
-            "image": img_base64
-        })
-    elif st.session_state.active_session_id:
-        save_message(st.session_state.active_session_id, "user", prompt, img_base64)
 
-        prior = load_messages(st.session_state.active_session_id)
-        if len(prior) == 1:
-            new_title = generate_session_title(prompt)
-            update_session_title(st.session_state.active_session_id, new_title)
 
-    with st.chat_message("user", avatar="👤"):
-        if image_preview is not None:
-            st.image(image_preview, width=260)
-        st.write(prompt)
+        if st.session_state.temporary_chat:
+            st.session_state.temporary_messages.append({
+                "role": "user",
+                "content": prompt,
+                "image": img_base64
+            })
 
-    with st.chat_message("assistant", avatar=SPARKLE_AVATAR):
-        try:
+        elif is_guest:
+            st.session_state.guest_messages.append({
+                "role": "user",
+                "content": prompt,
+                "image": img_base64
+            })
+
+        elif st.session_state.active_session_id:
+            save_message(
+                st.session_state.active_session_id,
+                "user",
+                prompt,
+                img_base64
+            )
+
+            prior = load_messages(st.session_state.active_session_id)
+            if len(prior) == 1:
+                new_title = generate_session_title(prompt)
+                update_session_title(
+                    st.session_state.active_session_id,
+                    new_title
+                )
+
+            with st.chat_message("user", avatar="👤"):
+            if image_preview is not None:
+                st.image(image_preview, width=260)
+            st.write(prompt)
+
+        with st.chat_message("assistant", avatar=SPARKLE_AVATAR):
+            try:
                 if img_base64:
                     # --- NVIDIA IMAGE ANALYSIS ---
 
@@ -4195,7 +4274,7 @@ if input_text:
                         "https://openrouter.ai/api/v1/chat/completions",
                         headers={
                             "Authorization": f"Bearer {OPENROUTER_KEY}",
-                            "Content-Type": "application/json"
+                            "Content-Type": "application/json
                         },
                         json={
                             "model": "nvidia/nemotron-3.5-super-vl:free",
@@ -4240,11 +4319,17 @@ if input_text:
                             "content": prompt
                         }
 
-                        thread_key = (
-                            f"guest-{st.session_state.guest_thread_id}"
-                            if is_guest
-                            else f"{user_id}-{st.session_state.active_session_id}"
-                        )
+                        if st.session_state.temporary_chat:
+                            if not st.session_state.temporary_thread_id:
+                                st.session_state.temporary_thread_id = str(uuid.uuid4())
+
+                            thread_key = f"temporary-{st.session_state.temporary_thread_id}"
+
+                        elif is_guest:
+                            thread_key = f"guest-{st.session_state.guest_thread_id}"
+
+                        else:
+                            thread_key = f"{user_id}-{st.session_state.active_session_id}"
 
                         config = {
                             "configurable": {
@@ -4274,18 +4359,24 @@ if input_text:
                         
 
                 # --- SAVE ASSISTANT RESPONSE ---
-                if is_guest:
+                if st.session_state.temporary_chat:
+                    st.session_state.temporary_messages.append({
+                        "role": "assistant",
+                        "content": response
+                    })
+
+                elif is_guest:
                     st.session_state.guest_messages.append({
                         "role": "assistant",
                         "content": response
                     })
+
                 elif st.session_state.active_session_id:
                     save_message(
                         st.session_state.active_session_id,
                         "assistant",
                         response
                     )
-
                 st.rerun()
 
         except Exception as exc:
