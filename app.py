@@ -4324,38 +4324,68 @@ if input_text:
     with st.chat_message("assistant", avatar=SPARKLE_AVATAR):
         try:
             if img_base64:
-                # --- NVIDIA IMAGE ANALYSIS ---
-                response_data = requests.post(
-                    "https://openrouter.ai/api/v1/chat/completions",
-                    headers={
-                        "Authorization": f"Bearer {OPENROUTER_KEY}",
-                        "Content-Type": "application/json"
-                    },
-                    json={
-                        "model": "nvidia/nemotron-3.5-super-vl:free",
-                        "messages": [
-                            {
-                                "role": "user",
-                                "content": [
-                                    {"type": "text", "text": prompt},
+                
+                # --- VISION MODEL WITH AUTOMATIC FALLBACK ---
+                vision_models = [
+                    "nvidia/nemotron-3.5-super-vl:free",
+                    "google/gemma-4-31b-it:free",
+                ]
+
+                response = None
+                vision_errors = []
+
+                for vision_model in vision_models:
+                    try:
+                        response_data = requests.post(
+                            "https://openrouter.ai/api/v1/chat/completions",
+                            headers={
+                                "Authorization": f"Bearer {OPENROUTER_KEY}",
+                                "Content-Type": "application/json"
+                            },
+                            json={
+                                "model": vision_model,
+                                "messages": [
                                     {
-                                        "type": "image_url",
-                                        "image_url": {
-                                            "url": f"data:image/jpeg;base64,{img_base64}"
-                                        }
+                                        "role": "user",
+                                        "content": [
+                                            {"type": "text", "text": prompt},
+                                            {
+                                                "type": "image_url",
+                                                "image_url": {
+                                                    "url": f"data:image/jpeg;base64,{img_base64}"
+                                                }
+                                            }
+                                        ]
                                     }
                                 ]
-                            }
-                        ]
-                    },
-                    timeout=120
-                )
+                            },
+                            timeout=120
+                        )
 
-                if not response_data.ok:
-                    st.error(f"NVIDIA API error: {response_data.text}")
+                        if response_data.ok:
+                            response = response_data.json()["choices"][0]["message"]["content"]
+
+                            if response:
+                                break
+
+                        vision_errors.append(
+                            f"{vision_model}: {response_data.status_code} - {response_data.text}"
+                        )
+
+                    except Exception as vision_exc:
+                        vision_errors.append(
+                            f"{vision_model}: {vision_exc}"
+                        )
+
+                if not response:
+                    st.error(
+                        "Both vision models failed:\n\n"
+                        + "\n\n".join(vision_errors)
+                    )
                     st.stop()
 
-                response = response_data.json()["choices"][0]["message"]["content"]
+                
+
 
             else:
                 # --- EXISTING GROQ / LANGGRAPH TEXT AGENT ---
