@@ -4328,7 +4328,6 @@ if input_text:
                 # --- VISION MODEL WITH AUTOMATIC FALLBACK ---
                 vision_models = [
                     "nvidia/nemotron-3.5-super-vl:free",
-                    "google/gemma-4-31b-it:free",
                     "openrouter/free",
                 ]
                 
