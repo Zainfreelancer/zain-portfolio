@@ -105,6 +105,27 @@ st.markdown("""
         }
         .stChatInput textarea::placeholder { color: #666 !important; }
 
+        /* --- DEEPTHINK INSIDE CHAT COMPOSER --- */
+        div[class*="st-key-deepthink_enabled"] {
+            position: fixed !important;
+            bottom: 1.45rem !important;
+        right: 5.5rem !important;
+        z-index: 100000 !important;
+        width: auto !important;
+        background: transparent !important;
+        }
+
+        /* Compact Think control */
+        div[class*="st-key-deepthink_enabled"] label {
+            font-size: 12px !important;
+            white-space: nowrap !important;
+        }
+
+        /* Keep the toggle compact */
+        div[class*="st-key-deepthink_enabled"] [data-testid="stToggle"] {
+            transform: scale(0.85);
+        }
+
         [data-testid="stChatMessage"] {
             background-color: transparent !important;
             padding: 6px 0 !important;
@@ -4298,33 +4319,21 @@ if st.session_state.get("regenerate_request"):
 
 # --- FIXED CHAT COMPOSER ---
 with st.bottom:
-    chat_col, think_col = st.columns([8, 2], vertical_alignment="bottom")
+    chat_submission = st.chat_input(
+        "Ask CraftGPT...",
+        accept_file=True,
+        file_type=["jpg", "jpeg", "png"],
+        max_upload_size=20,
+        key="craftgpt_chat_input",
+        submit_mode="stop",
+    )
 
-    with chat_col:
-        chat_submission = st.chat_input(
-            "Ask CraftGPT...",
-            accept_file=True,
-            file_type=["jpg", "jpeg", "png"],
-            max_upload_size=20,
-            key="craftgpt_chat_input",
-            submit_mode="stop",
-        )
-
-    with think_col:
-        deepthink_enabled = st.toggle(
-            "✦ Think",
-            value=False,
-            key="deepthink_enabled",
-            help="Use higher reasoning effort for supported models."
-        )
-
-input_text = chat_submission.text if chat_submission else ""
-
-uploaded_image = (
-    chat_submission.files[0]
-    if chat_submission and chat_submission.files
-    else None
-)
+    deepthink_enabled = st.toggle(
+        "✦ Think",
+        value=False,
+        key="deepthink_enabled",
+        help="Use higher reasoning effort for supported models."
+    )
 
 
 # --- IMAGE PROCESSING ---
