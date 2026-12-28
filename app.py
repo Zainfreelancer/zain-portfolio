@@ -106,22 +106,21 @@ st.markdown("""
         .stChatInput textarea::placeholder { color: #666 !important; }
 
         /* --- DEEPTHINK INSIDE CHAT COMPOSER --- */
+        
         div[class*="st-key-deepthink_enabled"] {
             position: fixed !important;
-            bottom: 1.45rem !important;
-        right: 5.5rem !important;
-        z-index: 100000 !important;
-        width: auto !important;
-        background: transparent !important;
+            bottom: 5.9rem !important;
+            right: calc(50% - 220px) !important;
+            z-index: 100000 !important;
+            width: auto !important;
+            background: transparent !important;
         }
 
-        /* Compact Think control */
         div[class*="st-key-deepthink_enabled"] label {
             font-size: 12px !important;
             white-space: nowrap !important;
         }
 
-        /* Keep the toggle compact */
         div[class*="st-key-deepthink_enabled"] [data-testid="stToggle"] {
             transform: scale(0.85);
         }
