@@ -280,7 +280,7 @@ div[class*="st-key-temporary_chat_toggle"] button {
 /* --- DEEPTHINK POSITION --- */
 div[class*="st-key-deepthink_enabled"] {
     position: fixed !important;
-    bottom: 5.4rem !important;
+    bottom: 5.15rem !important;
     right: calc(50% - 420px) !important;
     z-index: 100000 !important;
     width: auto !important;
