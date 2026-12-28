@@ -4438,7 +4438,7 @@ if input_text:
                                 "reasoning_effort": "high" if deepthink_enabled else "none",
                                 "reasoning_format": "hidden"
 
-                                "stream": False
+                                "stream": False,
                             },
                             timeout=45
                         )
