@@ -4294,30 +4294,46 @@ if st.session_state.get("regenerate_request"):
         st.error(f"Regeneration failed: {exc}")
 
 
-deepthink_enabled = st.toggle(
-    "✦ DeepThink",
-    value=False,
-    key="deepthink_enabled",
-    help="Use higher reasoning effort for supported text and image models."
-)
+
 
 
 # --- AGENT CHAT ---
-chat_submission = st.chat_input(
-    "Ask CraftGPT...",
-    accept_file=True,
-    file_type=["jpg", "jpeg", "png"],
-    max_upload_size=20,
-    key="craftgpt_chat_input",
-    submit_mode="stop",
-)
+with st.container(border=True):
+    with st.form("craftgpt_composer"):
+        col1, col2, col3 = st.columns([7, 1.5, 1])
 
-input_text = chat_submission.text if chat_submission else ""
-uploaded_image = (
-    chat_submission.files[0]
-    if chat_submission and chat_submission.files
-    else None
-)
+        with col1:
+            composer_text = st.text_input(
+                "Message",
+                placeholder="Ask CraftGPT...",
+                label_visibility="collapsed",
+                key="craftgpt_message_input"
+            )
+
+        with col2:
+            deepthink_enabled = st.toggle(
+                "✦ Think",
+                value=False,
+                key="deepthink_enabled",
+                help="Enable higher reasoning effort."
+            )
+
+        with col3:
+            submitted = st.form_submit_button(
+                "↑",
+                type="primary",
+                use_container_width=True
+            )
+
+        uploaded_file = st.file_uploader(
+            "📎 Attach an image",
+            type=["jpg", "jpeg", "png"],
+            accept_multiple_files=False
+        )
+
+input_text = composer_text if submitted else ""
+uploaded_image = uploaded_file if submitted else None
+
 
 
 # --- IMAGE PROCESSING ---
