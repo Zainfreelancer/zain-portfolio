@@ -4300,7 +4300,7 @@ deepthink_enabled = st.toggle(
     key="deepthink_enabled",
     help="Enable higher reasoning effort for supported models."
 )
-        )
+        
 
 
 # --- AGENT CHAT ---
