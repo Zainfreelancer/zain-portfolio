@@ -1548,14 +1548,24 @@ model_mapping = {
 }
 
 
-def _make_model(provider, model_id):
+
+def _make_model(provider, model_id, deepthink=False):
     if provider == "groq":
+        extra_body = {}
+
+        if deepthink:
+            extra_body = {
+                "reasoning_effort": "high",
+                "include_reasoning": False,
+            }
+
         return ChatOpenAI(
             model=model_id,
             base_url="https://api.groq.com/openai/v1",
             api_key=GROQ_KEY,
             temperature=0.1,
             max_tokens=800,
+            extra_body=extra_body,
         )
 
     if provider == "openrouter":
@@ -1580,6 +1590,7 @@ def _make_model(provider, model_id):
         )
 
     raise RuntimeError(f"Unknown provider: {provider}")
+
 
 
 def build_system_prompt():
@@ -1686,15 +1697,28 @@ def text_model_input_hook(state):
 
 
 
-def build_agent(model_id, provider):
-    attempts = [(provider, model_id)] + [
-        x for x in FALLBACK_CHAIN if x != (provider, model_id)
-    ]
+
+def build_agent(model_id, provider, deepthink=False):
+    if deepthink:
+        attempts = [
+            ("groq", "openai/gpt-oss-120b"),
+            ("groq", "openai/gpt-oss-20b"),
+        ]
+    else:
+        attempts = [(provider, model_id)] + [
+            x for x in FALLBACK_CHAIN if x != (provider, model_id)
+        ]
+
     last_err = None
 
     for prov, mid in attempts:
         try:
-            model = _make_model(prov, mid)
+            model = _make_model(
+                prov,
+                mid,
+                deepthink=deepthink
+            )
+
             agent = create_react_agent(
                 model,
                 agent_tools,
@@ -1703,7 +1727,9 @@ def build_agent(model_id, provider):
                 pre_model_hook=text_model_input_hook,
             )
 
-            if (prov, mid) != (provider, model_id):
+            if deepthink:
+                st.caption(f"DeepThink model: {mid}")
+            elif (prov, mid) != (provider, model_id):
                 st.info(f"Fallback in use: **{mid}** ({prov})")
 
             return agent
@@ -1713,6 +1739,7 @@ def build_agent(model_id, provider):
             continue
 
     raise RuntimeError(f"All models failed. Last error: {last_err}")
+
 
 
 # --- WORKSPACE STATE ---
@@ -4266,6 +4293,13 @@ if st.session_state.get("regenerate_request"):
 
         st.error(f"Regeneration failed: {exc}")
 
+        deepthink_enabled = st.toggle(
+            "✦ DeepThink",
+            value=False,
+            key="deepthink_enabled",
+            help="Use higher reasoning effort for supported text and image models."
+        )
+
 
 # --- AGENT CHAT ---
 chat_submission = st.chat_input(
@@ -4399,8 +4433,11 @@ if input_text:
                                         ]
                                     }
                                 ],
-                                "temperature": 0.2,
-                                "max_completion_tokens": 800,
+                                "temperature": 1.0 if deepthink_enabled else 0.7,
+                                "max_completion_tokens": 4000,
+                                "reasoning_effort": "high", if deepthink_enabled else "none",
+                                "reasoning_format": "hidden"
+
                                 "stream": False
                             },
                             timeout=45
@@ -4546,7 +4583,11 @@ if input_text:
                     st.stop()
 
                 provider = model_mapping[selected_model_name]["provider"]
-                agent = build_agent(selected_model_id, provider)
+                agent = build_agent(
+                    selected_model_id,
+                    provider,
+                    deepthink=deepthink_enabled
+                )
 
                 user_message = {
                     "role": "user",
