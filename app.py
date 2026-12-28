@@ -4293,32 +4293,38 @@ if st.session_state.get("regenerate_request"):
 
         st.error(f"Regeneration failed: {exc}")
 
-deepthink_enabled = st.toggle(
-    "✦ DeepThink",
-    value=False,
-    key="deepthink_enabled",
-    help="Use higher reasoning effort for supported text and image models."
-)
 
 
 
-# --- AGENT CHAT ---
-chat_submission = st.chat_input(
-    "Ask CraftGPT...",
-    accept_file=True,
-    file_type=["jpg", "jpeg", "png"],
-    max_upload_size=20,
-    key="craftgpt_chat_input",
-    submit_mode="stop",
-)
+# --- FIXED CHAT COMPOSER ---
+with st.bottom:
+    chat_col, think_col = st.columns([8, 2], vertical_alignment="bottom")
+
+    with chat_col:
+        chat_submission = st.chat_input(
+            "Ask CraftGPT...",
+            accept_file=True,
+            file_type=["jpg", "jpeg", "png"],
+            max_upload_size=20,
+            key="craftgpt_chat_input",
+            submit_mode="stop",
+        )
+
+    with think_col:
+        deepthink_enabled = st.toggle(
+            "✦ Think",
+            value=False,
+            key="deepthink_enabled",
+            help="Use higher reasoning effort for supported models."
+        )
 
 input_text = chat_submission.text if chat_submission else ""
+
 uploaded_image = (
     chat_submission.files[0]
     if chat_submission and chat_submission.files
     else None
-) 
-
+)
 
 
 # --- IMAGE PROCESSING ---
