@@ -4435,7 +4435,7 @@ if input_text:
                                 ],
                                 "temperature": 1.0 if deepthink_enabled else 0.7,
                                 "max_completion_tokens": 4000,
-                                "reasoning_effort": "high", if deepthink_enabled else "none",
+                                "reasoning_effort": "high" if deepthink_enabled else "none",
                                 "reasoning_format": "hidden"
 
                                 "stream": False
