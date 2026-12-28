@@ -4335,6 +4335,15 @@ with st.bottom:
         help="Use higher reasoning effort for supported models."
     )
 
+# DEFINE THESE BEFORE IMAGE PROCESSING
+input_text = chat_submission.text if chat_submission else ""
+
+uploaded_image = (
+    chat_submission.files[0]
+    if chat_submission and chat_submission.files
+    else None
+)
+
 
 # --- IMAGE PROCESSING ---
 img_base64 = None
