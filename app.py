@@ -8,6 +8,7 @@ import secrets
 import hashlib
 import secrets
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 
 
@@ -35,6 +36,19 @@ PKT = timezone(timedelta(hours=5))
 def now_pkt():
     """Current time in Pakistan Standard Time."""
     return datetime.now(PKT)
+
+def get_user_timezone():
+    try:
+        timezone_name = st.context.timezone
+
+        if timezone_name:
+            return ZoneInfo(timezone_name), timezone_name
+
+    except Exception:
+        pass
+
+    # Fallback to Pakistan time
+    return ZoneInfo("Asia/Karachi"), "Asia/Karachi"
 
 # --- PAGE CONFIG ---
 st.set_page_config(
@@ -1614,7 +1628,8 @@ def _make_model(provider, model_id, deepthink=False):
 
 
 def build_system_prompt():
-    pkt = now_pkt()
+    user_tz, user_tz_name = get_user_timezone()
+    user_now = datetime.now(timezone.utc).astimezone(user_tz)
 
     return (
         "You are CraftGPT, a friendly, calm, and approachable AI assistant. "
@@ -1625,8 +1640,8 @@ def build_system_prompt():
         "Use emojis naturally in casual conversations when they fit. "
         "Keep emoji use light and friendly, usually 1–2 per response. "
 
-        f"Current Pakistan Time (PKT, UTC+5): "
-        f"{pkt.strftime('%A, %B %d, %Y at %I:%M %p')}. "
+        f"Current user local time ({user_tz_name}): "
+        f"{user_now.strftime('%A, %B %d, %Y at %I:%M %p')}. "
 
         "Keep your answers SHORT and focused. "
         "Aim for 100-200 words max unless the user asks for detail. "
@@ -2022,11 +2037,15 @@ with st.sidebar:
 # ============================================================
 st.title("CraftGPT Agent")
 
-# --- PAKISTAN TIME DISPLAY (live clock) ---
-_pkt = now_pkt()
+# --- GLOBAL LOCAL TIME DISPLAY ---
+_user_tz, _user_tz_name = get_user_timezone()
+_user_now = datetime.now(timezone.utc).astimezone(_user_tz)
+
 st.markdown(
     f"<div class='pkt-clock'>"
-    f"🇵🇰 {_pkt.strftime('%I:%M %p')} PKT &nbsp;·&nbsp; {_pkt.strftime('%A, %B %d, %Y')}"
+    f"🌐 {_user_now.strftime('%I:%M %p')} "
+    f"{_user_tz_name} &nbsp;·&nbsp; "
+    f"{_user_now.strftime('%A, %B %d, %Y')}"
     f"</div>",
     unsafe_allow_html=True,
 )
