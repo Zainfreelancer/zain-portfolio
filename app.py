@@ -4294,8 +4294,12 @@ if st.session_state.get("regenerate_request"):
         st.error(f"Regeneration failed: {exc}")
 
 
-        
-
+deepthink_enabled = st.toggle(
+    "✦ DeepThink",
+    value=False,
+    key="deepthink_enabled",
+    help="Use higher reasoning effort for supported text and image models."
+)
 
 
 # --- AGENT CHAT ---
