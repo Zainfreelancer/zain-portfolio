@@ -4437,7 +4437,6 @@ if input_text:
                                 "max_completion_tokens": 4000,
                                 "reasoning_effort": "high" if deepthink_enabled else "none",
                                 "reasoning_format": "hidden"
-
                                 "stream": False,
                             },
                             timeout=45
