@@ -4332,3 +4332,368 @@ if st.session_state.get("regenerate_request"):
 
         st.error(f"Regeneration failed: {exc}")
 
+
+# --- FIXED CHAT COMPOSER ---
+with st.bottom:
+    chat_submission = st.chat_input(
+        "Ask CraftGPT...",
+        accept_file=True,
+        file_type=["jpg", "jpeg", "png"],
+        max_upload_size=20,
+        key="craftgpt_chat_input",
+        submit_mode="stop",
+    )
+
+    deepthink_enabled = st.toggle(
+        "✦ Think",
+        value=False,
+        key="deepthink_enabled",
+        help="Use higher reasoning effort for supported models."
+    )
+
+# DEFINE THESE BEFORE IMAGE PROCESSING
+input_text = chat_submission.text if chat_submission else ""
+
+uploaded_image = (
+    chat_submission.files[0]
+    if chat_submission and chat_submission.files
+    else None
+)
+
+
+# --- IMAGE PROCESSING ---
+img_base64 = None
+image_preview = None
+
+if uploaded_image:
+    image = Image.open(uploaded_image).convert("RGB")
+    image_preview = image.copy()
+
+    buf = io.BytesIO()
+    image.save(buf, format="JPEG", quality=90)
+    img_base64 = base64.b64encode(buf.getvalue()).decode()
+
+if uploaded_image and not input_text.strip():
+    input_text = "Please analyze the attached image."
+
+
+# Intercept long pastes (e.g., if it's over 3000 characters)
+if input_text and len(input_text) > 3000:
+    saved_msg = save_long_text.invoke({"text": input_text})
+    input_text = (
+        f"I have pasted a very long text. I saved it to `pasted_text.txt`. "
+        f"Please use the `read_file` tool to read `pasted_text.txt` and answer my question. "
+        f"Here is my question/context: {input_text[:500]}..." 
+    )
+    st.toast("📄 Long text detected! Saved to workspace to prevent crashing.")
+
+# Suggested prompt logic
+if "suggested_prompt" in st.session_state:
+    input_text = st.session_state.suggested_prompt
+    del st.session_state.suggested_prompt
+
+
+if input_text:
+    prompt = input_text
+
+    # --- SAVE USER MESSAGE ---
+    if st.session_state.temporary_chat:
+        st.session_state.temporary_messages.append({
+            "role": "user",
+            "content": prompt,
+            "image": img_base64
+        })
+
+    elif is_guest:
+        st.session_state.guest_messages.append({
+            "role": "user",
+            "content": prompt,
+            "image": img_base64
+        })
+
+    elif st.session_state.active_session_id:
+        save_message(
+            st.session_state.active_session_id,
+            "user",
+            prompt,
+            img_base64
+        )
+
+        prior = load_messages(st.session_state.active_session_id)
+        if len(prior) == 1:
+            new_title = generate_session_title(prompt)
+            update_session_title(
+                st.session_state.active_session_id,
+                new_title
+            )
+
+    # --- DISPLAY USER MESSAGE ---
+    with st.chat_message("user", avatar="👤"):
+        if image_preview is not None:
+            st.image(image_preview, width=260)
+        st.write(prompt)
+
+    # --- GENERATE ASSISTANT RESPONSE ---
+    with st.chat_message("assistant", avatar=SPARKLE_AVATAR):
+        try:
+            if img_base64:
+                
+                
+                # --- PRIMARY: GROQ QWEN VISION ---
+                response = None
+                vision_errors = []
+                
+                vision_prompt = (
+                    "Analyze the image carefully. Do not guess or invent "
+                    "the identity of any person. If you cannot verify who "
+                    "someone is from reliable visible context, say you cannot "
+                    "determine their identity. Describe visible details and "
+                    "read any text accurately. Be honest about uncertainty.\n\n"
+                    + prompt
+                )
+
+                if GROQ_KEY:
+                    try:
+                        groq_response = requests.post(
+                            "https://api.groq.com/openai/v1/chat/completions",
+                            headers={
+                                "Authorization": f"Bearer {GROQ_KEY}",
+                                "Content-Type": "application/json"
+                            },
+                            json={
+                                "model": "qwen/qwen3.8-27b",
+                                "messages": [
+                                    {
+                                        "role": "user",
+                                        "content": [
+                                            {"type": "text", "text": vision_prompt},
+                                            {
+                                                "type": "image_url",
+                                                "image_url": {
+                                                    "url": f"data:image/jpeg;base64,{img_base64}"
+                                                }
+                                            }
+                                        ]
+                                    }
+                                ],
+                                "temperature": 1.0 if deepthink_enabled else 0.7,
+                                "max_completion_tokens": 4000,
+                                "reasoning_effort": "high" if deepthink_enabled else "none",
+                                "reasoning_format": "hidden",
+                                "stream": False,
+                            },
+                            timeout=45
+                        )
+
+                        if groq_response.ok:
+                            response = (
+                                groq_response.json()["choices"][0]
+                                ["message"]["content"]
+                            )
+
+                        if not response:
+                            vision_errors.append(
+                                f"Groq Qwen returned no response: "
+                                f"{groq_response.text[:500]}"
+                            )
+
+                    except Exception as exc:
+                        vision_errors.append(f"Groq Qwen: {exc}")
+
+                # --- BACKUP: NVIDIA OPENROUTER ---
+                if not response and OPENROUTER_KEY:
+                    try:
+                        nvidia_response = requests.post(
+                            "https://openrouter.ai/api/v1/chat/completions",
+                            headers={
+                                "Authorization": f"Bearer {OPENROUTER_KEY}",
+                                "Content-Type": "application/json"
+                            },
+                            json={
+                                "model": "nvidia/nemotron-3.5-super-vl:free",
+                                "messages": [
+                                    {
+                                        "role": "user",
+                                        "content": [
+                                            {"type": "text", "text": prompt},
+                                            {
+                                                "type": "image_url",
+                                                "image_url": {
+                                                    "url": f"data:image/jpeg;base64,{img_base64}"
+                                                }
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            timeout=45
+                        )
+
+                        if nvidia_response.ok:
+                            response = (
+                                nvidia_response.json()["choices"][0]
+                                ["message"]["content"]
+                            )
+
+                        if not response:
+                            vision_errors.append(
+                                f"NVIDIA returned no response: "
+                                f"{nvidia_response.text[:500]}"
+                            )
+
+                    except Exception as exc:
+                        vision_errors.append(f"NVIDIA: {exc}")
+
+                # --- BOTH PROVIDERS FAILED ---
+                if not response:
+                    raise RuntimeError(
+                        "Image analysis failed:\n"
+                        + "\n".join(vision_errors)
+                    )
+
+                
+                # --- TAVILY WEB VERIFICATION ---
+                with st.spinner("🔎 Checking relevant information online..."):
+                    search_query = (
+                        f"{prompt} {response[:400]}"
+                    )[:500]
+
+                    search_results = search_web(search_query)
+                    st.write("DEBUG — Tavily results:", search_results)
+
+                # --- QWEN FINAL ANSWER WITH SEARCH RESULTS ---
+                if search_results and "Web search failed:" not in search_results and "Web search unavailable:" not in search_results and "No relevant search results" not in search_results:
+
+                    try:
+                        verified_response = requests.post(
+                            "https://api.groq.com/openai/v1/chat/completions",
+                            headers={
+                                "Authorization": f"Bearer {GROQ_KEY}",
+                                "Content-Type": "application/json"
+                            },
+                            json={
+                                "model": "qwen/qwen3.8-27b",
+                                "messages": [{
+                                    "role": "user",
+                                    "content": (
+                                        "Answer the user's question using "
+                                        "the image analysis and web search "
+                                        "results below.\n\n"
+                                        "Do not treat search snippets as "
+                                        "automatically true. Compare sources, "
+                                        "avoid unsupported conclusions, and "
+                                        "state uncertainty clearly.\n"
+                                        "Include relevant source URLs as "
+                                        "Markdown links. Never invent sources.\n\n"
+                                        f"USER QUESTION:\n{prompt}\n\n"
+                                        f"IMAGE ANALYSIS:\n{response}\n\n"
+                                        f"WEB SEARCH RESULTS:\n{search_results}"
+                                    )
+                                }],
+                                "temperature": 0.2,
+                                "max_completion_tokens": 700,
+                                "stream": False
+                            },
+                            timeout=45
+                        )
+
+                        if verified_response.ok:
+                            final_text = (
+                                verified_response.json()
+                                ["choices"][0]["message"]["content"]
+                            )
+
+                            if final_text:
+                                response = final_text
+
+                    except Exception as exc:
+                        vision_errors.append(
+                            f"Final web verification: {exc}"
+                        )
+
+
+
+                
+
+
+            else:
+                # --- EXISTING GROQ / LANGGRAPH TEXT AGENT ---
+                if not (GROQ_KEY or OPENROUTER_KEY):
+                    st.error(
+                        "No API key configured. Add GROQ_API_KEY or OPENROUTER_API_KEY to secrets."
+                    )
+                    st.stop()
+
+                provider = model_mapping[selected_model_name]["provider"]
+                agent = build_agent(
+                    selected_model_id,
+                    provider,
+                    deepthink=deepthink_enabled
+                )
+
+                user_message = {
+                    "role": "user",
+                    "content": prompt
+                }
+
+                if st.session_state.temporary_chat:
+                    if not st.session_state.temporary_thread_id:
+                        st.session_state.temporary_thread_id = str(uuid.uuid4())
+
+                    thread_key = f"temporary-{st.session_state.temporary_thread_id}"
+
+                elif is_guest:
+                    thread_key = f"guest-{st.session_state.guest_thread_id}"
+
+                else:
+                    thread_key = f"{user_id}-{st.session_state.active_session_id}"
+
+                config = {
+                    "configurable": {
+                        "thread_id": thread_key
+                    }
+                }
+
+                result = agent.invoke(
+                    {"messages": [user_message]},
+                    config=config
+                )
+
+                last_message = result["messages"][-1]
+                content = last_message.content
+
+                if isinstance(content, list):
+                    response = "\n".join(
+                        item if isinstance(item, str)
+                        else item.get("text", "")
+                        for item in content
+                        if isinstance(item, str) or isinstance(item, dict)
+                    )
+                else:
+                    response = str(content)
+
+            # --- SAVE ASSISTANT RESPONSE ---
+            if st.session_state.temporary_chat:
+                st.session_state.temporary_messages.append({
+                    "role": "assistant",
+                    "content": response
+                })
+
+            elif is_guest:
+                st.session_state.guest_messages.append({
+                    "role": "assistant",
+                    "content": response
+                })
+
+            elif st.session_state.active_session_id:
+                save_message(
+                    st.session_state.active_session_id,
+                    "assistant",
+                    response
+                )
+
+            st.rerun()
+
+        except Exception as exc:
+            st.error(f"Agent error: {exc}")
+
